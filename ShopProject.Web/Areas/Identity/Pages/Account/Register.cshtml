@@ -1,0 +1,53 @@
+@page
+@model RegisterModel
+@{
+    ViewData["Title"] = "Create account";
+}
+
+<section class="sp-auth-page">
+    <div class="sp-auth-shell single">
+        <div class="sp-auth-card sp-auth-card-wide">
+            <div class="sp-auth-header">
+                <a class="sp-auth-brand" asp-controller="Home" asp-action="Index" aria-label="ShopProject home">
+                    <span class="sp-brand-mark">S</span>
+                    <span><strong>ShopProject</strong><small>Modern Commerce</small></span>
+                </a>
+                <span class="sp-auth-kicker">GET STARTED</span>
+                <h1>Create your account</h1>
+                <p>Join the store to keep a wishlist, place orders and manage your profile.</p>
+            </div>
+
+            <form id="registerForm" asp-route-returnUrl="@Model.ReturnUrl" method="post" class="sp-auth-form">
+                <div asp-validation-summary="ModelOnly" class="sp-validation-summary" role="alert"></div>
+
+                <label class="sp-auth-field">
+                    <span>Email address</span>
+                    <input asp-for="Input.Email" autocomplete="username" inputmode="email" placeholder="you@example.com" aria-required="true" />
+                    <span asp-validation-for="Input.Email" class="field-validation"></span>
+                </label>
+
+                <div class="sp-auth-two-col">
+                    <label class="sp-auth-field">
+                        <span>Password</span>
+                        <input asp-for="Input.Password" autocomplete="new-password" placeholder="Choose a password" aria-required="true" />
+                        <span asp-validation-for="Input.Password" class="field-validation"></span>
+                    </label>
+                    <label class="sp-auth-field">
+                        <span>Confirm password</span>
+                        <input asp-for="Input.ConfirmPassword" autocomplete="new-password" placeholder="Repeat your password" aria-required="true" />
+                        <span asp-validation-for="Input.ConfirmPassword" class="field-validation"></span>
+                    </label>
+                </div>
+
+                <div class="sp-auth-password-note"><strong>Password rules</strong><span>At least 6 characters with an uppercase letter, lowercase letter and number.</span></div>
+
+                <button id="registerSubmit" type="submit" class="sp-btn sp-btn-primary sp-auth-submit">Create account</button>
+                <p class="sp-auth-switch">Already have an account? <a asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl">Sign in</a></p>
+            </form>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

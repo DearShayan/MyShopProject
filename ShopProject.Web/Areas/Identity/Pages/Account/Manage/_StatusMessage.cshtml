@@ -1,0 +1,10 @@
+@model string
+@if (!String.IsNullOrEmpty(Model))
+{
+    var isError = Model.StartsWith("Error", StringComparison.OrdinalIgnoreCase);
+    <div class="sp-status-message @(isError ? "error" : "success")" role="alert">
+        <span>@(isError ? "!" : "✓")</span>
+        <div>@Model</div>
+        <button type="button" data-dismiss-flash aria-label="Dismiss notification">×</button>
+    </div>
+}

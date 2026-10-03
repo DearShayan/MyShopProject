@@ -1,0 +1,29 @@
+@page
+@model LoginWith2faModel
+@{
+    ViewData["Title"] = "Two-factor authentication";
+}
+<section class="sp-auth-page">
+    <div class="sp-auth-shell single">
+        <div class="sp-auth-card">
+            <div class="sp-auth-header">
+                <span class="sp-auth-kicker">ACCOUNT / SECURITY</span>
+                <h1>Enter your authenticator code</h1>
+                <p>Your account is protected with two-factor authentication. Enter the code from your authenticator app.</p>
+            </div>
+            <form method="post" asp-route-returnUrl="@Model.ReturnUrl" class="sp-auth-form">
+                <input asp-for="RememberMe" type="hidden" />
+                <div asp-validation-summary="ModelOnly" class="sp-validation-summary" role="alert"></div>
+                <label class="sp-auth-field">
+                    <span>Authentication code</span>
+                    <input asp-for="Input.TwoFactorCode" autocomplete="one-time-code" inputmode="numeric" aria-required="true" />
+                    <span asp-validation-for="Input.TwoFactorCode" class="field-validation"></span>
+                </label>
+                <label class="sp-check-row compact"><input asp-for="Input.RememberMachine" /><span>Remember this browser</span></label>
+                <button type="submit" class="sp-btn sp-btn-primary sp-auth-submit">Continue</button>
+            </form>
+            <p class="sp-auth-switch">No authenticator access? <a id="recovery-code-login" asp-page="./LoginWithRecoveryCode" asp-route-returnUrl="@Model.ReturnUrl">Use a recovery code</a></p>
+        </div>
+    </div>
+</section>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

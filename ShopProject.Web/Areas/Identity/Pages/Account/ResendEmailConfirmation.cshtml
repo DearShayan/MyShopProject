@@ -1,0 +1,31 @@
+@page
+@model ResendEmailConfirmationModel
+@{
+    ViewData["Title"] = "Resend confirmation";
+}
+<section class="sp-auth-page">
+    <div class="sp-auth-shell single">
+        <div class="sp-auth-card">
+            <div class="sp-auth-header">
+                <a class="sp-auth-brand" asp-controller="Home" asp-action="Index" aria-label="ShopProject home">
+                    <span class="sp-brand-mark">S</span>
+                    <span><strong>ShopProject</strong><small>Modern Commerce</small></span>
+                </a>
+                <span class="sp-auth-kicker">ACCOUNT / CONFIRMATION</span>
+                <h1>Resend confirmation</h1>
+                <p>Enter your account email to request another confirmation message.</p>
+            </div>
+            <form method="post" class="sp-auth-form">
+                <div asp-validation-summary="All" class="sp-validation-summary" role="alert"></div>
+                <label class="sp-auth-field">
+                    <span>Email address</span>
+                    <input asp-for="Input.Email" autocomplete="username" inputmode="email" placeholder="you@example.com" aria-required="true" />
+                    <span asp-validation-for="Input.Email" class="field-validation"></span>
+                </label>
+                <button type="submit" class="sp-btn sp-btn-primary sp-auth-submit">Resend confirmation</button>
+                <p class="sp-auth-switch"><a asp-page="./Login">Back to sign in</a></p>
+            </form>
+        </div>
+    </div>
+</section>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

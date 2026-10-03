@@ -1,0 +1,26 @@
+@page
+@model ExternalLoginModel
+@{
+    ViewData["Title"] = "External account";
+}
+<section class="sp-auth-page">
+    <div class="sp-auth-shell single">
+        <div class="sp-auth-card">
+            <div class="sp-auth-header">
+                <span class="sp-auth-kicker">ACCOUNT / EXTERNAL LOGIN</span>
+                <h1>Complete your account</h1>
+                <p>You've signed in with <strong>@Model.ProviderDisplayName</strong>. Add an email address to finish creating the ShopProject account.</p>
+            </div>
+            <form asp-page-handler="Confirmation" asp-route-returnUrl="@Model.ReturnUrl" method="post" class="sp-auth-form">
+                <div asp-validation-summary="ModelOnly" class="sp-validation-summary" role="alert"></div>
+                <label class="sp-auth-field">
+                    <span>Email address</span>
+                    <input asp-for="Input.Email" autocomplete="email" inputmode="email" placeholder="you@example.com" aria-required="true" />
+                    <span asp-validation-for="Input.Email" class="field-validation"></span>
+                </label>
+                <button type="submit" class="sp-btn sp-btn-primary sp-auth-submit">Create account</button>
+            </form>
+        </div>
+    </div>
+</section>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

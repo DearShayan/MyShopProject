@@ -1,0 +1,26 @@
+## Visual Studio / Rider / VS Code
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+
+## Build output
+**/bin/
+**/obj/
+
+## Test / coverage output
+TestResults/
+coverage/
+
+## OS files
+.DS_Store
+Thumbs.db
+
+## Local environment / secrets
+.env
+.env.*
+
+## User-specific ASP.NET files
+# Product uploads are runtime/user content and are not committed.
+wwwroot/uploads/

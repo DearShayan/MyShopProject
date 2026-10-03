@@ -1,0 +1,32 @@
+@{
+    if (ViewData.TryGetValue("ParentLayout", out var parentLayout) && parentLayout != null)
+    {
+        Layout = parentLayout.ToString();
+    }
+    else
+    {
+        Layout = "/Views/Shared/_Layout.cshtml";
+    }
+}
+
+<section class="sp-page sp-account-page">
+    <div class="container">
+        <div class="sp-page-head">
+            <span class="sp-kicker">ACCOUNT / SETTINGS</span>
+            <h1>Manage your account</h1>
+            <p>Update your profile, security settings and personal data.</p>
+        </div>
+        <div class="sp-account-grid">
+            <aside class="sp-account-nav-card">
+                <partial name="_ManageNav" />
+            </aside>
+            <div class="sp-account-content-card">
+                @RenderBody()
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    @RenderSection("Scripts", required: false)
+}

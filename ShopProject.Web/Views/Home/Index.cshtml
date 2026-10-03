@@ -1,0 +1,64 @@
+@model ShopProject.Web.Models.HomeViewModel
+@{ ViewData["Title"] = "Home"; }
+
+<section class="sp-hero">
+    <div class="container sp-hero-grid">
+        <div class="sp-hero-copy">
+            <span class="sp-kicker">SHOPPROJECT / STORE</span>
+            <h1>Discover products that fit your everyday.</h1>
+            <p>Browse a curated catalog, manage your wishlist, check live stock and place orders through a streamlined checkout.</p>
+            <div class="sp-hero-actions">
+                <a class="sp-btn sp-btn-primary" asp-controller="Products" asp-action="Index">Explore the shop</a>
+                <a class="sp-btn sp-btn-ghost" href="#featured">See featured</a>
+            </div>
+            <div class="sp-trust-row"><span>✓ Live inventory</span><span>✓ Secure accounts</span><span>✓ Demo payment</span></div>
+        </div>
+        <div class="sp-hero-panel">
+            <div class="sp-panel-top"><span>Store snapshot</span><span class="sp-live-dot">● Live</span></div>
+            <div class="sp-metric-main"><strong>@Model.FeaturedProducts.Count</strong><span>featured products</span></div>
+            <div class="sp-mini-grid"><div><small>Categories</small><strong>@Model.Categories.Count</strong></div><div><small>Shopping</small><strong>Ready</strong></div></div>
+        </div>
+    </div>
+</section>
+
+<section class="sp-section" id="featured">
+    <div class="container">
+        <div class="sp-section-head"><div><span class="sp-kicker">HAND PICKED</span><h2>Featured products</h2><p>Fresh additions currently available to order.</p></div><a class="sp-text-link" asp-controller="Products" asp-action="Index">View all →</a></div>
+        @if (Model.FeaturedProducts.Count > 0)
+        {
+            <div class="sp-product-grid">
+                @foreach (var p in Model.FeaturedProducts)
+                {
+                    var initial = string.IsNullOrWhiteSpace(p.Name) ? "?" : p.Name[..1].ToUpperInvariant();
+                    <article class="sp-product-card">
+                        <a asp-controller="Products" asp-action="Details" asp-route-id="@p.Id" class="sp-product-media">
+                            @if (!string.IsNullOrWhiteSpace(p.ImageUrl)) { <img src="@p.ImageUrl" alt="@p.Name" loading="lazy" /> } else { <div class="sp-product-placeholder">@initial</div> }
+                        </a>
+                        <div class="sp-product-body">
+                            <div class="sp-product-meta"><span>@p.Category?.Name</span><span class="sp-stock-ok">In stock</span></div>
+                            <h3><a asp-controller="Products" asp-action="Details" asp-route-id="@p.Id">@p.Name</a></h3>
+                            <p>@(string.IsNullOrWhiteSpace(p.Description) ? "Quality product from the ShopProject catalog." : p.Description)</p>
+                            <div class="sp-product-foot"><strong>@p.Price.ToString("C")</strong><a asp-controller="Products" asp-action="Details" asp-route-id="@p.Id">Details</a></div>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="sp-empty"><div class="sp-empty-icon">◈</div><h3>No products yet</h3><p>Products added from the admin panel will appear here.</p></div>
+        }
+    </div>
+</section>
+
+<section class="sp-section sp-section-muted" id="categories">
+    <div class="container">
+        <div class="sp-section-head"><div><span class="sp-kicker">BROWSE</span><h2>Shop by category</h2><p>Jump straight into a collection.</p></div></div>
+        <div class="sp-category-grid">
+            @foreach (var c in Model.Categories)
+            {
+                <a asp-controller="Products" asp-action="Index" asp-route-categoryId="@c.Id" class="sp-category-card"><span>@(string.IsNullOrWhiteSpace(c.Name) ? "C" : c.Name[..1].ToUpperInvariant())</span><div><strong>@c.Name</strong><small>@(string.IsNullOrWhiteSpace(c.Description) ? "Explore collection" : c.Description)</small></div><b>→</b></a>
+            }
+        </div>
+    </div>
+</section>

@@ -1,0 +1,27 @@
+@page
+@model LoginWithRecoveryCodeModel
+@{
+    ViewData["Title"] = "Recovery code";
+}
+<section class="sp-auth-page">
+    <div class="sp-auth-shell single">
+        <div class="sp-auth-card">
+            <div class="sp-auth-header">
+                <span class="sp-auth-kicker">ACCOUNT / SECURITY</span>
+                <h1>Use a recovery code</h1>
+                <p>Enter one of the recovery codes generated for your account to finish signing in.</p>
+            </div>
+            <form method="post" class="sp-auth-form">
+                <div asp-validation-summary="ModelOnly" class="sp-validation-summary" role="alert"></div>
+                <label class="sp-auth-field">
+                    <span>Recovery code</span>
+                    <input asp-for="Input.RecoveryCode" autocomplete="one-time-code" inputmode="text" placeholder="Enter recovery code" aria-required="true" />
+                    <span asp-validation-for="Input.RecoveryCode" class="field-validation"></span>
+                </label>
+                <button type="submit" class="sp-btn sp-btn-primary sp-auth-submit">Sign in</button>
+                <p class="sp-auth-switch"><a asp-page="./Login">Back to sign in</a></p>
+            </form>
+        </div>
+    </div>
+</section>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

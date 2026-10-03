@@ -1,0 +1,19 @@
+@page
+@model ConfirmEmailChangeModel
+@{
+    ViewData["Title"] = "Email change confirmation";
+}
+<section class="sp-auth-page">
+    <div class="sp-auth-shell single">
+        <div class="sp-auth-card sp-access-denied">
+            <div class="sp-success-icon">✓</div>
+            <span class="sp-auth-kicker">ACCOUNT / CONFIRMATION</span>
+            <h1>Email change</h1>
+            <partial name="_StatusMessage" model="Model.StatusMessage" />
+            <div class="sp-hero-actions">
+                <a class="sp-btn sp-btn-primary" asp-page="./Login">Sign in</a>
+                <a class="sp-btn sp-btn-ghost" asp-page="./Manage/Email">Manage email</a>
+            </div>
+        </div>
+    </div>
+</section>

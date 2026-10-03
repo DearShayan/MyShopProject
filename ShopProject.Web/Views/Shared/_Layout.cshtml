@@ -1,0 +1,86 @@
+@using ShopProject.Web.Extensions
+@using ShopProject.Web.Models
+
+@{
+    var cart = Context.Session.GetObject<List<CartItem>>("ShoppingCart") ?? new List<CartItem>();
+    var cartCount = cart.Sum(x => x.Quantity);
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111827" />
+    <title>@ViewData["Title"] - ShopProject</title>
+    <link rel="icon" href="~/favicon.ico" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="sp-header">
+        <div class="container sp-nav-shell">
+            <a class="sp-brand" asp-controller="Home" asp-action="Index">
+                <span class="sp-brand-mark">S</span>
+                <span class="sp-brand-text"><strong>ShopProject</strong><small>Modern Commerce</small></span>
+            </a>
+            <button class="sp-menu-toggle" type="button" data-menu-toggle="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Open navigation menu">☰</button>
+            <div class="sp-nav-collapse" id="mainNav" aria-hidden="true">
+                <nav class="sp-main-links">
+                    <a asp-controller="Home" asp-action="Index">Home</a>
+                    <a asp-controller="Products" asp-action="Index">Shop</a>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <a asp-controller="Orders" asp-action="Index">My Orders</a>
+                        <a asp-controller="Wishlist" asp-action="Index">Wishlist</a>
+                    }
+                </nav>
+                <div class="sp-actions">
+                    <a class="sp-cart-link" asp-controller="Cart" asp-action="Index" aria-label="Shopping cart">
+                        <span>Cart</span>
+                        @if (cartCount > 0) { <b>@cartCount</b> }
+                    </a>
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <a class="sp-admin-link" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Admin</a>
+                    }
+                    <partial name="_LoginPartial" />
+                </div>
+            </div>
+        </div>
+    </header>
+
+    @if (TempData["CartSuccess"] is not null || TempData["CartError"] is not null || TempData["WishlistSuccess"] is not null || TempData["ReviewSuccess"] is not null || TempData["ReviewError"] is not null)
+    {
+        <div class="container sp-flash-stack">
+            @foreach (var key in new[] { "CartSuccess", "WishlistSuccess", "ReviewSuccess" })
+            {
+                if (TempData[key] is string message)
+                {
+                    <div class="sp-flash success"><span>@message</span><button type="button" data-dismiss-flash aria-label="Dismiss notification">×</button></div>
+                }
+            }
+            @foreach (var key in new[] { "CartError", "ReviewError" })
+            {
+                if (TempData[key] is string message)
+                {
+                    <div class="sp-flash error"><span>@message</span><button type="button" data-dismiss-flash aria-label="Dismiss notification">×</button></div>
+                }
+            }
+        </div>
+    }
+
+    <main>@RenderBody()</main>
+
+    <footer class="sp-footer">
+        <div class="container sp-footer-grid">
+            <div><strong>ShopProject</strong><span>A clean, modern storefront built with ASP.NET Core MVC.</span></div>
+            <div class="sp-footer-links"><a asp-controller="Home" asp-action="Privacy">Privacy</a><span>© @DateTime.UtcNow.Year ShopProject</span></div>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

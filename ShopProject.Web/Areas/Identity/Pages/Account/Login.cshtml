@@ -1,0 +1,62 @@
+@page
+@model LoginModel
+@{
+    ViewData["Title"] = "Log in";
+}
+
+<section class="sp-auth-page">
+    <div class="sp-auth-shell">
+        <div class="sp-auth-card">
+            <div class="sp-auth-header">
+                <a class="sp-auth-brand" asp-controller="Home" asp-action="Index" aria-label="ShopProject home">
+                    <span class="sp-brand-mark">S</span>
+                    <span><strong>ShopProject</strong><small>Modern Commerce</small></span>
+                </a>
+                <span class="sp-auth-kicker">WELCOME BACK</span>
+                <h1>Sign in to your account</h1>
+                <p>Access your orders, wishlist and checkout in one place.</p>
+            </div>
+
+            <form id="account" method="post" asp-route-returnUrl="@Model.ReturnUrl" class="sp-auth-form">
+                <div asp-validation-summary="ModelOnly" class="sp-validation-summary" role="alert"></div>
+
+                <label class="sp-auth-field">
+                    <span>Email address</span>
+                    <input asp-for="Input.Email" autocomplete="username" inputmode="email" placeholder="you@example.com" aria-required="true" />
+                    <span asp-validation-for="Input.Email" class="field-validation"></span>
+                </label>
+
+                <label class="sp-auth-field">
+                    <span>Password</span>
+                    <input asp-for="Input.Password" autocomplete="current-password" placeholder="Enter your password" aria-required="true" />
+                    <span asp-validation-for="Input.Password" class="field-validation"></span>
+                </label>
+
+                <div class="sp-auth-row">
+                    <label class="sp-check-row compact"><input asp-for="Input.RememberMe" /><span>Remember me</span></label>
+                    <a asp-page="./ForgotPassword">Forgot password?</a>
+                </div>
+
+                <button id="login-submit" type="submit" class="sp-btn sp-btn-primary sp-auth-submit">Sign in</button>
+
+                <p class="sp-auth-switch">New to ShopProject? <a asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl">Create an account</a></p>
+            </form>
+        </div>
+
+        <aside class="sp-auth-side">
+            <span class="sp-kicker">SHOPPROJECT / ACCOUNT</span>
+            <h2>Everything you need, right where you left it.</h2>
+            <p>Your cart stays available while you move between the catalog and checkout.</p>
+            <div class="sp-auth-benefits">
+                <div><span>✓</span><strong>Order tracking</strong><small>See payment and delivery status.</small></div>
+                <div><span>♡</span><strong>Wishlist</strong><small>Save products for later.</small></div>
+                <div><span>▣</span><strong>Fast checkout</strong><small>Live stock is checked before purchase.</small></div>
+            </div>
+            <a class="sp-text-link" asp-controller="Products" asp-action="Index">Browse the store →</a>
+        </aside>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

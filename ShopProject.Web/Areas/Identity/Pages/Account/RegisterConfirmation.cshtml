@@ -1,0 +1,27 @@
+@page
+@model RegisterConfirmationModel
+@{
+    ViewData["Title"] = "Account created";
+}
+<section class="sp-auth-page">
+    <div class="sp-auth-shell single">
+        <div class="sp-auth-card sp-access-denied">
+            <div class="sp-success-icon">✓</div>
+            <span class="sp-auth-kicker">ACCOUNT / CREATED</span>
+            <h1>Account created</h1>
+            @if (Model.DisplayConfirmAccountLink)
+            {
+                <p>For this development setup, the confirmation link is available below because a real email sender is not configured.</p>
+                <a id="confirm-link" class="sp-btn sp-btn-primary" href="@Model.EmailConfirmationUrl">Confirm email</a>
+            }
+            else
+            {
+                <p>Please check your email to confirm your account. You can sign in after confirmation when confirmation is required.</p>
+            }
+            <div class="sp-hero-actions">
+                <a class="sp-btn sp-btn-ghost" asp-page="./Login">Go to sign in</a>
+                <a class="sp-btn sp-btn-ghost" asp-controller="Products" asp-action="Index">Browse store</a>
+            </div>
+        </div>
+    </div>
+</section>

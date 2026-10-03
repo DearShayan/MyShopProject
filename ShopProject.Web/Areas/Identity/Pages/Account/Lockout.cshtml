@@ -1,0 +1,19 @@
+@page
+@model LockoutModel
+@{
+    ViewData["Title"] = "Account temporarily locked";
+}
+<section class="sp-auth-page">
+    <div class="sp-auth-shell single">
+        <div class="sp-auth-card sp-access-denied">
+            <div class="sp-error-icon">!</div>
+            <span class="sp-auth-kicker">ACCOUNT / SECURITY</span>
+            <h1>Account temporarily locked</h1>
+            <p>Too many unsuccessful sign-in attempts were detected. Please wait and try again later.</p>
+            <div class="sp-hero-actions">
+                <a class="sp-btn sp-btn-primary" asp-controller="Home" asp-action="Index">Back to store</a>
+                <a class="sp-btn sp-btn-ghost" asp-page="./Login">Sign in</a>
+            </div>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,159 @@
+@model ShopProject.Web.Models.AdminUsersViewModel
+@{ ViewData["Title"] = "Users"; }
+
+<div class="admin-page-head">
+    <div>
+        <span class="admin-kicker">ACCESS &amp; ACCOUNTS</span>
+        <h2>Users</h2>
+        <p>Manage roles, access state and customer accounts.</p>
+    </div>
+    <a class="admin-btn primary" asp-area="Admin" asp-controller="Users" asp-action="Create">+ Create user</a>
+</div>
+
+<div class="admin-stat-grid compact">
+    <div class="admin-stat"><span class="stat-icon purple">♙</span><div><small>Total</small><strong>@Model.TotalUsers</strong></div></div>
+    <div class="admin-stat"><span class="stat-icon green">★</span><div><small>Admins</small><strong>@Model.AdminUsers</strong></div></div>
+    <div class="admin-stat"><span class="stat-icon blue">●</span><div><small>Customers</small><strong>@Model.CustomerUsers</strong></div></div>
+    <div class="admin-stat"><span class="stat-icon orange">!</span><div><small>Locked</small><strong>@Model.LockedUsers</strong></div></div>
+</div>
+
+<section class="admin-panel">
+    <form method="get" class="admin-filter">
+        <input name="search" value="@Model.Search" placeholder="Search by email, username or phone..." />
+        <select name="role">
+            <option value="">All roles</option>
+            @if (Model.Role == "Admin")
+            {
+                <option value="Admin" selected>Admin</option>
+            }
+            else
+            {
+                <option value="Admin">Admin</option>
+            }
+            @if (Model.Role == "Customer")
+            {
+                <option value="Customer" selected>Customer</option>
+            }
+            else
+            {
+                <option value="Customer">Customer</option>
+            }
+        </select>
+        <select name="status">
+            <option value="">All access</option>
+            @if (Model.Status == "active")
+            {
+                <option value="active" selected>Active</option>
+            }
+            else
+            {
+                <option value="active">Active</option>
+            }
+            @if (Model.Status == "locked")
+            {
+                <option value="locked" selected>Locked</option>
+            }
+            else
+            {
+                <option value="locked">Locked</option>
+            }
+        </select>
+        <button class="admin-btn primary" type="submit">Filter</button>
+    </form>
+
+    @if (Model.Users.Count == 0)
+    {
+        <div class="admin-empty">
+            <span>♙</span>
+            <strong>No users found</strong>
+            <p>Try another filter or create a new account.</p>
+        </div>
+    }
+    else
+    {
+        <div class="admin-table-wrap">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Role</th>
+                        <th>Access</th>
+                        <th>Orders</th>
+                        <th class="right">Manage</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var u in Model.Users)
+                {
+                    var display = string.IsNullOrWhiteSpace(u.Email) ? (u.UserName ?? "User") : u.Email;
+                    var initial = string.IsNullOrWhiteSpace(display) ? "U" : display[..1].ToUpperInvariant();
+                    var currentId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+                    var isSelf = u.Id == currentId;
+                    var role = u.Roles.FirstOrDefault() ?? "Unassigned";
+                    var isAdmin = role.Equals("Admin", StringComparison.OrdinalIgnoreCase);
+                    var targetRole = isAdmin ? "Customer" : "Admin";
+
+                    <tr>
+                        <td>
+                            <div class="admin-product-cell">
+                                <div class="admin-user-thumb">@initial</div>
+                                <div>
+                                    <strong>@display</strong>
+                                    <small>@u.UserName</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td><span class="role-pill @(isAdmin ? "admin" : role == "Unassigned" ? "unassigned" : "customer")">@role</span></td>
+                        <td><span class="admin-status @(u.IsLockedOut ? "inactive" : "active")">@(u.IsLockedOut ? "Locked" : "Active")</span></td>
+                        <td>@u.OrderCount</td>
+                        <td class="right">
+                            <div class="row-actions user-actions">
+                                <form asp-area="Admin" asp-controller="Users" asp-action="SetRole" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@u.Id" />
+                                    <input type="hidden" name="search" value="@Model.Search" />
+                                    <input type="hidden" name="role" value="@targetRole" />
+                                    <input type="hidden" name="status" value="@Model.Status" />
+                                    @if (isSelf)
+                                    {
+                                        <button class="text-button" type="submit" disabled>Your account</button>
+                                    }
+                                    else
+                                    {
+                                        <button class="text-button" type="submit">@(isAdmin ? "Make customer" : "Make admin")</button>
+                                    }
+                                </form>
+
+                                <form asp-area="Admin" asp-controller="Users" asp-action="ToggleLock" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@u.Id" />
+                                    <input type="hidden" name="search" value="@Model.Search" />
+                                    <input type="hidden" name="role" value="@Model.Role" />
+                                    <input type="hidden" name="status" value="@Model.Status" />
+                                    @if (isSelf)
+                                    {
+                                        <button class="text-button" type="submit" disabled>Lock</button>
+                                    }
+                                    else
+                                    {
+                                        <button class="text-button" type="submit">@(u.IsLockedOut ? "Unlock" : "Lock")</button>
+                                    }
+                                </form>
+
+                                @if (u.OrderCount == 0 && !isSelf)
+                                {
+                                    <form asp-area="Admin" asp-controller="Users" asp-action="Delete" method="post" data-confirm="Delete this user? This cannot be undone.">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@u.Id" />
+                                        <button class="text-button danger-link" type="submit">Delete</button>
+                                    </form>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

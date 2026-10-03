@@ -1,0 +1,50 @@
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Dashboard";
+    var currentUser = User.Identity?.Name ?? "Administrator";
+    var avatar = string.IsNullOrWhiteSpace(currentUser) ? "A" : currentUser[..1].ToUpperInvariant();
+    bool Active(string name) => string.Equals(controller, name, StringComparison.OrdinalIgnoreCase);
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111827" />
+    <title>@ViewData["Title"] - ShopProject Admin</title>
+    <link rel="icon" href="~/favicon.ico" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+</head>
+<body>
+<div class="admin-shell">
+    <div class="admin-backdrop" id="adminBackdrop"></div>
+    <aside class="admin-sidebar" id="adminSidebar">
+        <div class="admin-brand"><div class="admin-brand-mark">S</div><div><strong>ShopProject</strong><span>ADMIN CONSOLE</span></div></div>
+        <nav class="admin-nav">
+            <div class="admin-nav-label">Workspace</div>
+            <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="@(Active("Dashboard")?"active":"")"><span>⌂</span>Dashboard</a>
+            <a asp-area="Admin" asp-controller="Products" asp-action="Index" class="@(Active("Products")?"active":"")"><span>◫</span>Products</a>
+            <a asp-area="Admin" asp-controller="Categories" asp-action="Index" class="@(Active("Categories")?"active":"")"><span>◈</span>Categories</a>
+            <div class="admin-nav-label">Management</div>
+            <a asp-area="Admin" asp-controller="Orders" asp-action="Index" class="@(Active("Orders")?"active":"")"><span>▤</span>Orders</a>
+            <a asp-area="Admin" asp-controller="Users" asp-action="Index" class="@(Active("Users")?"active":"")"><span>♙</span>Users</a>
+            <a asp-area="Admin" asp-controller="Reviews" asp-action="Index" class="@(Active("Reviews")?"active":"")"><span>★</span>Reviews</a>
+        </nav>
+        <div class="admin-sidebar-bottom"><a asp-controller="Home" asp-action="Index"><span>↗</span>View store</a><form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home")" method="post"><button class="admin-sidebar-logout" type="submit"><span>↪</span>Logout</button></form></div>
+    </aside>
+    <main class="admin-main">
+        <header class="admin-topbar"><button class="admin-menu-btn" id="adminMenuBtn" type="button" aria-label="Open admin menu">☰</button><div><small>Admin Console</small><h1>@ViewData["Title"]</h1></div><div class="admin-top-user"><div class="admin-avatar">@avatar</div><div><strong>@currentUser</strong><span>Administrator</span></div></div></header>
+        <section class="admin-content">
+            @if(TempData["AdminSuccess"] is string success){<div class="admin-flash success"><span>✓</span><div>@success</div><button data-dismiss-flash type="button" aria-label="Dismiss notification">×</button></div>}
+            @if(TempData["AdminError"] is string error){<div class="admin-flash error"><span>!</span><div>@error</div><button data-dismiss-flash type="button" aria-label="Dismiss notification">×</button></div>}
+            @RenderBody()
+        </section>
+        <footer class="admin-footer"><span>ShopProject Admin</span><span>Built for secure store management</span></footer>
+    </main>
+</div>
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/admin.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,23 @@
+@using Microsoft.AspNetCore.Identity
+@using ShopProject.Web.Data
+@inject SignInManager<ApplicationUser> SignInManager
+
+@if (SignInManager.IsSignedIn(User))
+{
+    <div class="sp-account">
+        <a asp-area="Identity" asp-page="/Account/Manage/Index" class="sp-account-link">
+            <span class="sp-avatar">@(string.IsNullOrWhiteSpace(User.Identity?.Name) ? "U" : User.Identity!.Name![..1].ToUpperInvariant())</span>
+            <span class="sp-account-name">@(User.Identity?.Name ?? "Account")</span>
+        </a>
+        <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home")" method="post">
+            <button class="sp-logout" type="submit">Logout</button>
+        </form>
+    </div>
+}
+else
+{
+    <div class="sp-account sp-guest-account">
+        <a asp-area="Identity" asp-page="/Account/Login" class="sp-login-link">Login</a>
+        <a asp-area="Identity" asp-page="/Account/Register" class="sp-register-link">Create account</a>
+    </div>
+}

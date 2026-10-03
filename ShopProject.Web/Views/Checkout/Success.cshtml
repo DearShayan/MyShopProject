@@ -1,0 +1,4 @@
+@model ShopProject.Web.Models.Order
+@using ShopProject.Web.Models
+@{ ViewData["Title"]="Order placed"; }
+<section class="sp-page"><div class="container"><div class="sp-success-card"><div class="sp-success-icon">✓</div><span class="sp-kicker">ORDER CONFIRMED</span><h1>Thanks for your order.</h1><p>Your order <strong>#@Model.Id</strong> was created successfully.</p><div class="sp-success-grid"><div><small>Status</small><strong>@Model.Status</strong></div><div><small>Payment</small><strong>@Model.PaymentStatus</strong></div><div><small>Reference</small><strong>@(Model.PaymentReference ?? "—")</strong></div><div><small>Total</small><strong>@Model.Total.ToString("C")</strong></div></div><div class="sp-hero-actions"><a class="sp-btn sp-btn-primary" asp-controller="Orders" asp-action="Details" asp-route-id="@Model.Id">View order</a><a class="sp-btn sp-btn-ghost" asp-controller="Products" asp-action="Index">Continue shopping</a></div></div></div></section>

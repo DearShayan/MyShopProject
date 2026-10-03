@@ -1,0 +1,29 @@
+@page
+@model LogoutModel
+@{
+    ViewData["Title"] = "Log out";
+}
+<section class="sp-auth-page">
+    <div class="sp-auth-shell single">
+        <div class="sp-auth-card sp-access-denied">
+            @if (User.Identity?.IsAuthenticated ?? false)
+            {
+                <div class="sp-error-icon">↪</div>
+                <span class="sp-auth-kicker">ACCOUNT / SESSION</span>
+                <h1>Log out</h1>
+                <p>You're still signed in. Confirm below to end this session.</p>
+                <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Page("/", new { area = "" })" method="post">
+                    <button type="submit" class="sp-btn sp-btn-primary sp-auth-submit">Log out</button>
+                </form>
+            }
+            else
+            {
+                <div class="sp-success-icon">✓</div>
+                <span class="sp-auth-kicker">ACCOUNT / SESSION</span>
+                <h1>You're signed out</h1>
+                <p>Your session has ended successfully.</p>
+                <a class="sp-btn sp-btn-primary" asp-controller="Home" asp-action="Index">Back to store</a>
+            }
+        </div>
+    </div>
+</section>
