@@ -20,7 +20,7 @@ builder.Services.AddSession(options =>
     options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
     options.Cookie.SameSite = SameSiteMode.Lax;
 });
-
+ 
 builder.Services
     .AddDefaultIdentity<ApplicationUser>(options =>
     {
