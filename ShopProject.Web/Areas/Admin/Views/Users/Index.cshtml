@@ -1,17 +1,18 @@
 @model ShopProject.Web.Models.AdminUsersViewModel
 @{ ViewData["Title"] = "Users"; }
 
-<div class="admin-page-head">
+<div class="admin-page">
+<header class="admin-page-hero">
     <div>
-        <span class="admin-kicker">ACCESS &amp; ACCOUNTS</span>
+        <span class="adash-kicker">Access</span>
         <h2>Users</h2>
-        <p>Manage roles, access state and customer accounts.</p>
+        <p>Roles, lockouts, and who can run the store.</p>
     </div>
     <a class="admin-btn primary" asp-area="Admin" asp-controller="Users" asp-action="Create">+ Create user</a>
-</div>
+</header>
 
 <div class="admin-stat-grid compact">
-    <div class="admin-stat"><span class="stat-icon purple">♙</span><div><small>Total</small><strong>@Model.TotalUsers</strong></div></div>
+    <div class="admin-stat"><span class="stat-icon ink">♙</span><div><small>Total</small><strong>@Model.TotalUsers</strong></div></div>
     <div class="admin-stat"><span class="stat-icon green">★</span><div><small>Admins</small><strong>@Model.AdminUsers</strong></div></div>
     <div class="admin-stat"><span class="stat-icon blue">●</span><div><small>Customers</small><strong>@Model.CustomerUsers</strong></div></div>
     <div class="admin-stat"><span class="stat-icon orange">!</span><div><small>Locked</small><strong>@Model.LockedUsers</strong></div></div>
@@ -64,7 +65,6 @@
     @if (Model.Users.Count == 0)
     {
         <div class="admin-empty">
-            <span>♙</span>
             <strong>No users found</strong>
             <p>Try another filter or create a new account.</p>
         </div>
@@ -157,3 +157,4 @@
         </div>
     }
 </section>
+</div>

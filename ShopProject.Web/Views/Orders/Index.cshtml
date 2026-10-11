@@ -1,3 +1,51 @@
 @model IReadOnlyList<ShopProject.Web.Models.Order>
-@{ ViewData["Title"]="My Orders"; }
-<section class="sp-page"><div class="container"><div class="sp-page-head"><div><span class="sp-kicker">ACCOUNT / ORDERS</span><h1>My orders</h1><p>Track your recent purchases and payment state.</p></div></div>@if(Model.Count==0){<div class="sp-empty"><div class="sp-empty-icon">▤</div><h3>No orders yet</h3><p>Your completed checkouts will appear here.</p><a class="sp-btn sp-btn-primary" asp-controller="Products" asp-action="Index">Start shopping</a></div>}else{<div class="sp-order-list">@foreach(var o in Model){<a asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id" class="sp-order-card"><div class="sp-order-id"><span>Order</span><strong>#@o.Id</strong><small>@o.CreatedAt.ToLocalTime().ToString("dd MMM yyyy · HH:mm")</small></div><div><span class="sp-status status-@o.Status.ToLowerInvariant()">@o.Status</span><span class="sp-status payment">@o.PaymentStatus</span></div><div><small>@o.Items.Sum(i=>i.Quantity) items</small><strong>@o.Total.ToString("C")</strong></div><b>→</b></a>}</div>}</div></section>
+@{
+    ViewData["Title"] = "My Orders";
+}
+<section class="sp-page">
+    <div class="container">
+        <div class="sp-page-head" data-reveal>
+            <div>
+                <span class="sp-kicker">Account</span>
+                <h1>My orders</h1>
+                <p>Track purchases, payment state, and delivery status.</p>
+            </div>
+        </div>
+
+        @if (Model.Count == 0)
+        {
+            <div class="sp-empty" data-reveal>
+                <div class="sp-empty-icon sp-empty-icon-media" aria-hidden="true">
+                    <img src="~/images/icons/empty-orders-3d.jpg" asp-append-version="true" alt="" width="120" height="120" />
+                </div>
+                <h3>No orders yet</h3>
+                <p>Your completed checkouts will appear here.</p>
+                <a class="sp-btn sp-btn-accent" asp-controller="Products" asp-action="Index">Start shopping</a>
+            </div>
+        }
+        else
+        {
+            <div class="sp-order-list">
+                @foreach (var o in Model)
+                {
+                    <a asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id" class="sp-order-card" data-reveal>
+                        <div class="sp-order-id">
+                            <span>Order</span>
+                            <strong>#@o.Id</strong>
+                            <small>@o.CreatedAt.ToLocalTime().ToString("dd MMM yyyy · HH:mm")</small>
+                        </div>
+                        <div>
+                            <span class="sp-status status-@o.Status.ToLowerInvariant()">@o.Status</span>
+                            <span class="sp-status payment">@o.PaymentStatus</span>
+                        </div>
+                        <div>
+                            <small>@o.Items.Sum(i => i.Quantity) items</small>
+                            <strong>@o.Total.ToString("C")</strong>
+                        </div>
+                        <b>→</b>
+                    </a>
+                }
+            </div>
+        }
+    </div>
+</section>

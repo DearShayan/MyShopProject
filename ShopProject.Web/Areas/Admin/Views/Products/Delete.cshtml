@@ -1,5 +1,6 @@
 @model ShopProject.Web.Models.Product
 @{ ViewData["Title"]="Delete product"; var orderCount=(int)(ViewBag.OrderItemCount??0); }
-<div class="admin-page-head"><div><span class="admin-kicker">CATALOG / DELETE</span><h2>Delete product</h2><p>This action permanently removes the product from the catalog.</p></div><a class="admin-btn soft" asp-area="Admin" asp-controller="Products" asp-action="Index">← Back</a></div>
+<div class="admin-page"><header class="admin-page-hero compact"><div><span class="adash-kicker">CATALOG / DELETE</span><h2>Delete product</h2><p>This action permanently removes the product from the catalog.</p></div><a class="admin-btn soft" asp-area="Admin" asp-controller="Products" asp-action="Index">← Back</a></header>
 <section class="admin-danger-card"><div class="danger-icon">!</div><div><h3>@Model.Name</h3><p>@(orderCount>0?"This product is part of order history, so it cannot be deleted. Deactivate it instead.":"No order history is linked to this product. You can permanently delete it.")</p></div></section>
 @if(orderCount==0){<form asp-area="Admin" asp-controller="Products" asp-action="Delete" method="post" class="admin-form-actions" data-confirm="Delete this product permanently?"><input type="hidden" name="id" value="@Model.Id"/>@Html.AntiForgeryToken()<a class="admin-btn soft" asp-area="Admin" asp-controller="Products" asp-action="Index">Cancel</a><button class="admin-btn danger" type="submit">Delete permanently</button></form>}
+</div>

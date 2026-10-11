@@ -26,7 +26,7 @@ public class CartController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Add(int productId, int quantity = 1)
+    public async Task<IActionResult> Add(int productId, int quantity = 1, string? returnUrl = null)
     {
         quantity = Math.Max(quantity, 1);
 
@@ -84,6 +84,9 @@ public class CartController : Controller
         HttpContext.Session.SetObject(CartKey, cart);
 
         TempData["CartSuccess"] = $"{product.Name} was added to your cart.";
+
+        if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
+            return Redirect(returnUrl);
 
         return RedirectToAction(nameof(Index));
     }

@@ -1,54 +1,56 @@
 @page
 @model EnableAuthenticatorModel
 @{
-    ViewData["Title"] = "Configure authenticator app";
+    ViewData["Title"] = "Configure authenticator";
     ViewData["ActivePage"] = ManageNavPages.TwoFactorAuthentication;
 }
 
-<partial name="_StatusMessage" for="StatusMessage" />
-<h3>@ViewData["Title"]</h3>
-<div>
-    <p>To use an authenticator app go through the following steps:</p>
-    <ol class="list">
-        <li>
-            <p>
-                Download a two-factor authenticator app like Microsoft Authenticator for
-                <a href="https://go.microsoft.com/fwlink/?Linkid=825072">Android</a> and
-                <a href="https://go.microsoft.com/fwlink/?Linkid=825073">iOS</a> or
-                Google Authenticator for
-                <a href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2&amp;hl=en">Android</a> and
-                <a href="https://itunes.apple.com/us/app/google-authenticator/id388497605?mt=8">iOS</a>.
-            </p>
-        </li>
-        <li>
-            <p>Open your authenticator app and enter this setup key. Spaces and letter casing do not matter.</p>
-            <div class="sp-authenticator-key" data-copy-source>
-                <code id="authenticatorKey">@Model.SharedKey</code>
-                <button type="button" class="btn btn-secondary" data-copy-target="#authenticatorKey">Copy key</button>
-            </div>
-            <div class="alert alert-info">Use the time-based one-time password (TOTP) option in your authenticator app. The setup URI is available to the app through the key above.</div>
-        </li>
-        <li>
-            <p>
-                Once you have added the setup key, your two factor authentication app will provide you
-                with a unique code. Enter the code in the confirmation box below.
-            </p>
-            <div class="row">
-                <div class="col-md-6">
-                    <form id="send-code" method="post">
-                        <div class="form-floating mb-3">
-                            <input asp-for="Input.Code" class="form-control" autocomplete="one-time-code" inputmode="numeric" placeholder="Enter the 6-digit code."/>
-                            <label asp-for="Input.Code" class="control-label form-label">Verification Code</label>
-                            <span asp-validation-for="Input.Code" class="text-danger"></span>
-                        </div>
-                        <button type="submit" class="w-100 btn btn-lg btn-primary">Verify</button>
-                        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
-                    </form>
-                </div>
-            </div>
-        </li>
-    </ol>
+<div class="sp-account-content-head">
+    <div>
+        <span class="sp-kicker">SECURITY</span>
+        <h2>Configure authenticator</h2>
+        <p>Add this account to your authenticator app, then verify a code.</p>
+    </div>
 </div>
+<partial name="_StatusMessage" for="StatusMessage" />
+
+<ol class="sp-settings-steps">
+    <li>
+        <strong>Install an authenticator app</strong>
+        <p>
+            Microsoft Authenticator for
+            <a href="https://go.microsoft.com/fwlink/?Linkid=825072">Android</a> /
+            <a href="https://go.microsoft.com/fwlink/?Linkid=825073">iOS</a>,
+            or Google Authenticator for
+            <a href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2&amp;hl=en">Android</a> /
+            <a href="https://itunes.apple.com/us/app/google-authenticator/id388497605?mt=8">iOS</a>.
+        </p>
+    </li>
+    <li>
+        <strong>Enter this setup key</strong>
+        <p>Spaces and letter casing do not matter. Use the time-based (TOTP) option.</p>
+        <div class="sp-authenticator-key" data-copy-source>
+            <code id="authenticatorKey">@Model.SharedKey</code>
+            <button type="button" class="sp-btn sp-btn-outline" data-copy-target="#authenticatorKey">Copy key</button>
+        </div>
+    </li>
+    <li>
+        <strong>Verify a code</strong>
+        <p>Enter the 6-digit code from your authenticator app.</p>
+        <form id="send-code" method="post" class="sp-settings-form">
+            <div asp-validation-summary="ModelOnly" class="sp-validation-summary" role="alert"></div>
+            <div class="sp-settings-field">
+                <label asp-for="Input.Code">Verification code</label>
+                <input asp-for="Input.Code" autocomplete="one-time-code" inputmode="numeric" placeholder="123456" />
+                <span asp-validation-for="Input.Code" class="field-validation"></span>
+            </div>
+            <div class="sp-profile-actions">
+                <button type="submit" class="sp-btn sp-btn-primary">Verify</button>
+                <a class="sp-btn sp-btn-outline" asp-page="./TwoFactorAuthentication">Cancel</a>
+            </div>
+        </form>
+    </li>
+</ol>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

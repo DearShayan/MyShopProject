@@ -1,24 +1,39 @@
 @page
 @model PersonalDataModel
 @{
-    ViewData["Title"] = "Personal Data";
+    ViewData["Title"] = "Personal data";
     ViewData["ActivePage"] = ManageNavPages.PersonalData;
 }
 
-<h3>@ViewData["Title"]</h3>
+<div class="sp-account-content-head">
+    <div>
+        <span class="sp-kicker">PRIVACY</span>
+        <h2>Personal data</h2>
+        <p>Download a copy of your data, or permanently delete your account.</p>
+    </div>
+</div>
 
-<div class="row">
-    <div class="col-md-6">
-        <p>Your account contains personal data that you have given us. This page allows you to download or delete that data.</p>
-        <p>
-            <strong>Deleting this data will permanently remove your account, and this cannot be recovered.</strong>
-        </p>
-        <form id="download-data" asp-page="DownloadPersonalData" method="post">
-            <button class="btn btn-primary" type="submit">Download</button>
-        </form>
-        <p>
-            <a id="delete" asp-page="DeletePersonalData" class="btn btn-danger">Delete</a>
-        </p>
+<div class="sp-settings-panel">
+    <div class="sp-settings-panel-head">
+        <div>
+            <h3>Export</h3>
+            <p>Download the personal data stored with your ShopProject account.</p>
+        </div>
+    </div>
+    <form id="download-data" asp-page="DownloadPersonalData" method="post" class="sp-settings-actions">
+        <button class="sp-btn sp-btn-primary" type="submit">Download data</button>
+    </form>
+</div>
+
+<div class="sp-settings-panel is-danger">
+    <div class="sp-settings-panel-head">
+        <div>
+            <h3>Delete account</h3>
+            <p>This permanently removes your account and cannot be undone.</p>
+        </div>
+    </div>
+    <div class="sp-settings-actions">
+        <a id="delete" asp-page="DeletePersonalData" class="sp-btn sp-btn-danger">Delete account</a>
     </div>
 </div>
 

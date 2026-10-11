@@ -1,6 +1,152 @@
 @model ShopProject.Web.Models.AdminDashboardViewModel
-@{ ViewData["Title"]="Dashboard"; }
-<div class="admin-welcome"><div><span class="admin-kicker">OVERVIEW</span><h2>Good to see you.</h2><p>Monitor store activity, inventory and sales from one place.</p></div><a class="admin-btn primary" asp-area="Admin" asp-controller="Products" asp-action="Create">+ Add product</a></div>
-<div class="admin-stat-grid"><div class="admin-stat"><span class="stat-icon purple">◫</span><div><small>Products</small><strong>@Model.ProductCount</strong><em>@Model.ActiveProductCount active</em></div></div><div class="admin-stat"><span class="stat-icon green">▤</span><div><small>Orders</small><strong>@Model.OrderCount</strong><em>@Model.PendingOrderCount pending</em></div></div><div class="admin-stat"><span class="stat-icon blue">€</span><div><small>Revenue</small><strong>@Model.Revenue.ToString("C")</strong><em>non-cancelled</em></div></div><div class="admin-stat"><span class="stat-icon orange">♙</span><div><small>Users</small><strong>@Model.UserCount</strong><em>@Model.ReviewCount reviews</em></div></div></div>
-<div class="admin-dashboard-grid"><section class="admin-panel"><div class="admin-panel-head"><div><span class="admin-kicker">RECENT ACTIVITY</span><h3>Latest orders</h3></div><a asp-area="Admin" asp-controller="Orders" asp-action="Index">All orders →</a></div>@if(Model.RecentOrders.Count==0){<div class="admin-empty"><span>▤</span><strong>No orders yet</strong><p>Customer orders will appear here.</p></div>}else{<div class="admin-order-table">@foreach(var o in Model.RecentOrders){<a asp-area="Admin" asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id"><div class="admin-order-avatar">@(string.IsNullOrWhiteSpace(o.CustomerName) ? "U" : o.CustomerName[..1].ToUpperInvariant())</div><div><strong>#@o.Id · @o.CustomerName</strong><span>@o.Items.Sum(i=>i.Quantity) item(s) · @o.CreatedAt.ToLocalTime().ToString("dd MMM, HH:mm")</span></div><span class="admin-status @o.Status.ToLowerInvariant()">@o.Status</span><b>@o.Total.ToString("C")</b></a>}</div>}</section><section class="admin-panel"><div class="admin-panel-head"><div><span class="admin-kicker">TOP PRODUCTS</span><h3>Sales performance</h3></div></div>@if(Model.TopProducts.Count==0){<div class="admin-empty"><span>◫</span><strong>No sales yet</strong><p>Top products appear after orders.</p></div>}else{<div class="admin-top-list">@foreach(var p in Model.TopProducts){<div><div><strong>@p.ProductName</strong><span>@p.Quantity units sold</span></div><b>@p.Revenue.ToString("C")</b></div>}</div>}</section></div>
-<div class="admin-quick-grid"><a asp-area="Admin" asp-controller="Orders" asp-action="Index" asp-route-status="Pending"><span>▤</span><div><strong>Pending orders</strong><small>@Model.PendingOrderCount waiting for action</small></div>→</a><a asp-area="Admin" asp-controller="Products" asp-action="Index" asp-route-status="out"><span>◫</span><div><strong>Out of stock</strong><small>Review inventory levels</small></div>→</a><a asp-area="Admin" asp-controller="Reviews" asp-action="Index" asp-route-status="hidden"><span>★</span><div><strong>Hidden reviews</strong><small>@Model.PendingReviewCount need moderation</small></div>→</a></div>
+@{
+    ViewData["Title"] = "Dashboard";
+    var maxTopQty = Model.TopProducts.Count == 0 ? 1 : Math.Max(1, Model.TopProducts.Max(p => p.Quantity));
+    var hour = DateTime.Now.Hour;
+    var hello = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+}
+<div class="adash" data-admin-dash>
+    <header class="adash-hero">
+        <div class="adash-hero-copy">
+            <span class="adash-kicker">Store pulse</span>
+            <h2>@hello.</h2>
+            <p>Revenue, stock pressure, and orders that need a human touch — in one glance.</p>
+        </div>
+        <div class="adash-hero-actions">
+            <a class="admin-btn soft" asp-area="" asp-controller="Home" asp-action="Index">View store</a>
+            <a class="admin-btn primary" asp-area="Admin" asp-controller="Products" asp-action="Create">+ Add product</a>
+        </div>
+        <div class="adash-hero-glow" aria-hidden="true"></div>
+    </header>
+
+    <section class="adash-spotlight">
+        <article class="adash-revenue">
+            <span>Total revenue</span>
+            <strong>@Model.Revenue.ToString("C")</strong>
+            <em>Avg order @Model.AverageOrderValue.ToString("C") · non-cancelled</em>
+            <div class="adash-spark" aria-hidden="true">
+                <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+        </article>
+        <div class="adash-metric-grid">
+            <article>
+                <small>Orders</small>
+                <strong>@Model.OrderCount</strong>
+                <span>@Model.PendingOrderCount pending</span>
+            </article>
+            <article>
+                <small>Products</small>
+                <strong>@Model.ProductCount</strong>
+                <span>@Model.ActiveProductCount live</span>
+            </article>
+            <article>
+                <small>Customers</small>
+                <strong>@Model.UserCount</strong>
+                <span>@Model.ReviewCount reviews</span>
+            </article>
+            <article class="@(Model.LowStockCount > 0 ? "is-alert" : null)">
+                <small>Low stock</small>
+                <strong>@Model.LowStockCount</strong>
+                <span>@Model.CategoryCount categories</span>
+            </article>
+        </div>
+    </section>
+
+    <section class="adash-actions">
+        <a asp-area="Admin" asp-controller="Orders" asp-action="Index" asp-route-status="Pending">
+            <b>@Model.PendingOrderCount</b>
+            <div>
+                <strong>Pending orders</strong>
+                <small>Need packing or payment check</small>
+            </div>
+            <span>Open →</span>
+        </a>
+        <a asp-area="Admin" asp-controller="Products" asp-action="Index" asp-route-status="out">
+            <b>@Model.LowStockCount</b>
+            <div>
+                <strong>Stock pressure</strong>
+                <small>Restock before carts stall</small>
+            </div>
+            <span>Review →</span>
+        </a>
+        <a asp-area="Admin" asp-controller="Reviews" asp-action="Index" asp-route-status="hidden">
+            <b>@Model.PendingReviewCount</b>
+            <div>
+                <strong>Hidden reviews</strong>
+                <small>Moderation queue</small>
+            </div>
+            <span>Moderate →</span>
+        </a>
+    </section>
+
+    <section class="adash-split">
+        <div class="adash-panel">
+            <div class="adash-panel-head">
+                <div>
+                    <span class="adash-kicker">Live feed</span>
+                    <h3>Latest orders</h3>
+                </div>
+                <a asp-area="Admin" asp-controller="Orders" asp-action="Index">All orders →</a>
+            </div>
+
+            @if (Model.RecentOrders.Count == 0)
+            {
+                <div class="adash-empty">
+                    <strong>No orders yet</strong>
+                    <p>When customers checkout, the feed fills here.</p>
+                </div>
+            }
+            else
+            {
+                <div class="adash-orders">
+                    @foreach (var o in Model.RecentOrders)
+                    {
+                        <a asp-area="Admin" asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id">
+                            <div class="adash-avatar">@(string.IsNullOrWhiteSpace(o.CustomerName) ? "U" : o.CustomerName[..1].ToUpperInvariant())</div>
+                            <div>
+                                <strong>#@o.Id · @o.CustomerName</strong>
+                                <span>@o.Items.Sum(i => i.Quantity) item(s) · @o.CreatedAt.ToLocalTime().ToString("dd MMM · HH:mm")</span>
+                            </div>
+                            <em class="adash-pill @o.Status.ToLowerInvariant()">@o.Status</em>
+                            <b>@o.Total.ToString("C")</b>
+                        </a>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="adash-panel">
+            <div class="adash-panel-head">
+                <div>
+                    <span class="adash-kicker">Bestsellers</span>
+                    <h3>Sales mix</h3>
+                </div>
+            </div>
+
+            @if (Model.TopProducts.Count == 0)
+            {
+                <div class="adash-empty">
+                    <strong>No sales yet</strong>
+                    <p>Top products appear after the first paid orders.</p>
+                </div>
+            }
+            else
+            {
+                <div class="adash-tops">
+                    @foreach (var p in Model.TopProducts)
+                    {
+                        var pct = (int)Math.Round(100.0 * p.Quantity / maxTopQty);
+                        <div>
+                            <div class="adash-tops-row">
+                                <strong>@p.ProductName</strong>
+                                <b>@p.Revenue.ToString("C")</b>
+                            </div>
+                            <div class="adash-bar" aria-hidden="true"><i style="width:@pct%"></i></div>
+                            <span>@p.Quantity units sold</span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </section>
+</div>

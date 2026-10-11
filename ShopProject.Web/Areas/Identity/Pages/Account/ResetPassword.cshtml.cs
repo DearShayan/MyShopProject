@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.WebUtilities;
 using ShopProject.Web.Data;
+using ShopProject.Web.Extensions;
 
 namespace ShopProject.Web.Areas.Identity.Pages.Account;
 
@@ -107,10 +108,7 @@ public class ResetPasswordModel : PageModel
             return RedirectToPage("./ResetPasswordConfirmation");
         }
 
-        foreach (var error in result.Errors)
-        {
-            ModelState.AddModelError(string.Empty, error.Description);
-        }
+        ModelState.AddToModelState(result.Errors);
         return Page();
     }
 }

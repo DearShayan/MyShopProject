@@ -1,0 +1,70 @@
+@model ShopProject.Web.Models.Product
+@{
+    var wishlisted = ViewData["WishlistedProductIds"] as IEnumerable<int>;
+    var wished = wishlisted?.Contains(Model.Id) == true;
+    var initial = string.IsNullOrWhiteSpace(Model.Name) ? "?" : Model.Name[..1].ToUpperInvariant();
+    var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+    var showQuickAdd = ViewData["ShowQuickAdd"] as bool? ?? true;
+    var isWishlistPage = ViewData["IsWishlistPage"] as bool? ?? false;
+}
+<article class="sp-product-card@(isWishlistPage ? " is-wishlist-item" : null)" data-reveal>
+    <div class="sp-product-media-wrap">
+        <a asp-controller="Products" asp-action="Details" asp-route-id="@Model.Id" class="sp-product-media">
+            @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+            {
+                <img src="@Model.ImageUrl" alt="@Model.Name" loading="lazy" />
+            }
+            else
+            {
+                <div class="sp-product-placeholder">@initial</div>
+            }
+        </a>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <form asp-controller="Wishlist" asp-action="Toggle" method="post" class="sp-wish-form" data-wishlist-toggle>
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="productId" value="@Model.Id" />
+                <button class="sp-wish-btn @(wished ? "active" : null)" type="submit" aria-pressed="@(wished ? "true" : "false")" aria-label="@(wished ? "Remove from wishlist" : "Add to wishlist")">
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                        <path d="M12 20s-7-4.4-7-9.2A3.8 3.8 0 0 1 12 7.5a3.8 3.8 0 0 1 7 3.3C19 15.6 12 20 12 20Z"/>
+                    </svg>
+                </button>
+            </form>
+        }
+    </div>
+    <div class="sp-product-body">
+        <div class="sp-product-meta">
+            <span>@(Model.Category?.Name ?? "Collection")</span>
+            @if (Model.Stock <= 0)
+            {
+                <span class="sp-stock-out">Out of stock</span>
+            }
+            else if (Model.Stock <= 5)
+            {
+                <span class="sp-stock-low">@Model.Stock left</span>
+            }
+            else
+            {
+                <span class="sp-stock-ok">In stock</span>
+            }
+        </div>
+        <h3><a asp-controller="Products" asp-action="Details" asp-route-id="@Model.Id">@Model.Name</a></h3>
+        <p>@(string.IsNullOrWhiteSpace(Model.Description) ? "A carefully selected piece from the ShopProject collection." : Model.Description)</p>
+        <div class="sp-product-foot">
+            <strong>@Model.Price.ToString("C")</strong>
+            <div class="sp-product-actions">
+                <a class="sp-text-link" asp-controller="Products" asp-action="Details" asp-route-id="@Model.Id">View</a>
+                @if (showQuickAdd && Model.Stock > 0)
+                {
+                    <form asp-controller="Cart" asp-action="Add" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="productId" value="@Model.Id" />
+                        <input type="hidden" name="quantity" value="1" />
+                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                        <button class="sp-quick-add" type="submit">Add</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</article>

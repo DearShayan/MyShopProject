@@ -1,13 +1,94 @@
 @model ShopProject.Web.Models.ProductListViewModel
-@{ ViewData["Title"] = "Shop"; }
-<section class="sp-page"><div class="container">
-<div class="sp-page-head"><div><span class="sp-kicker">SHOPPROJECT / CATALOG</span><h1>Find your next favorite</h1><p>Search, filter and sort the live catalog.</p></div></div>
-<form method="get" class="sp-filter-card">
-<div class="sp-filter-main"><label>Search<input name="search" value="@Model.Search" placeholder="Search products..." /></label></div>
-<div><label>Category<select name="categoryId"><option value="">All categories</option>@foreach(var c in Model.Categories){if(Model.CategoryId==c.Id){<option value="@c.Id" selected>@c.Name</option>}else{<option value="@c.Id">@c.Name</option>}}</select></label></div>
-<div><label>Sort<select name="sort">@if(Model.Sort=="newest"){<option value="newest" selected>Newest</option>}else{<option value="newest">Newest</option>}@if(Model.Sort=="price-asc"){<option value="price-asc" selected>Price: low to high</option>}else{<option value="price-asc">Price: low to high</option>}@if(Model.Sort=="price-desc"){<option value="price-desc" selected>Price: high to low</option>}else{<option value="price-desc">Price: high to low</option>}@if(Model.Sort=="name"){<option value="name" selected>Name</option>}else{<option value="name">Name</option>}</select></label></div>
-<div><label>Min price<input type="number" name="minPrice" step="0.01" min="0" value="@Model.MinPrice" /></label></div><div><label>Max price<input type="number" name="maxPrice" step="0.01" min="0" value="@Model.MaxPrice" /></label></div><button class="sp-btn sp-btn-primary" type="submit">Apply</button><a class="sp-btn sp-btn-ghost" asp-controller="Products" asp-action="Index">Reset</a>
-</form>
-<div class="sp-results-row"><span><strong>@Model.Products.Count</strong> result(s)</span>@if(!string.IsNullOrWhiteSpace(Model.Search)){<span>for “@Model.Search”</span>}</div>
-@if(Model.Products.Count>0){<div class="sp-product-grid">@foreach(var p in Model.Products){var wished=Model.WishlistedProductIds.Contains(p.Id);var initial=string.IsNullOrWhiteSpace(p.Name)?"?":p.Name[..1].ToUpperInvariant();<article class="sp-product-card"><div class="sp-product-media-wrap"><a asp-controller="Products" asp-action="Details" asp-route-id="@p.Id" class="sp-product-media">@if(!string.IsNullOrWhiteSpace(p.ImageUrl)){<img src="@p.ImageUrl" alt="@p.Name" loading="lazy"/>}else{<div class="sp-product-placeholder">@initial</div>}</a>@if(User.Identity?.IsAuthenticated==true){<form asp-controller="Wishlist" asp-action="Toggle" method="post" class="sp-wish-form">@Html.AntiForgeryToken()<input type="hidden" name="productId" value="@p.Id"/><input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString"/><button class="sp-wish-btn @(wished?"active":"")" type="submit" aria-label="@(wished?"Remove from wishlist":"Add to wishlist")">@(wished?"♥":"♡")</button></form>}</div><div class="sp-product-body"><div class="sp-product-meta"><span>@p.Category?.Name</span>@if(p.Stock<=0){<span class="sp-stock-out">Out of stock</span>}else if(p.Stock<=5){<span class="sp-stock-low">@p.Stock left</span>}else{<span class="sp-stock-ok">In stock</span>}</div><h3><a asp-controller="Products" asp-action="Details" asp-route-id="@p.Id">@p.Name</a></h3><p>@(string.IsNullOrWhiteSpace(p.Description)?"A quality item from our catalog.":p.Description)</p><div class="sp-product-foot"><strong>@p.Price.ToString("C")</strong><a asp-controller="Products" asp-action="Details" asp-route-id="@p.Id">View</a></div></div></article>}}</div>}else{<div class="sp-empty"><div class="sp-empty-icon">⌕</div><h3>No matching products</h3><p>Try changing your search or filters.</p><a class="sp-btn sp-btn-primary" asp-controller="Products" asp-action="Index">Clear filters</a></div>}
-</div></section>
+@{
+    ViewData["Title"] = "Shop";
+    ViewData["WishlistedProductIds"] = Model.WishlistedProductIds;
+    ViewData["ShowQuickAdd"] = true;
+}
+<section class="sp-page">
+    <div class="container">
+        <div class="sp-page-head" data-reveal>
+            <div>
+                <span class="sp-kicker">Catalog</span>
+                <h1>Find your next favorite.</h1>
+                <p>Search, filter by category and price, then sort the live store inventory.</p>
+            </div>
+        </div>
+
+        <form method="get" class="sp-filter-card" data-reveal>
+            <div class="sp-filter-main">
+                <label>Search
+                    <input name="search" value="@Model.Search" placeholder="Search products..." />
+                </label>
+            </div>
+            <div>
+                <label>Category
+                    <select name="categoryId" data-fancy-select>
+                        <option value="">All categories</option>
+                        @foreach (var c in Model.Categories)
+                        {
+                            if (Model.CategoryId == c.Id)
+                            {
+                                <option value="@c.Id" selected>@c.Name</option>
+                            }
+                            else
+                            {
+                                <option value="@c.Id">@c.Name</option>
+                            }
+                        }
+                    </select>
+                </label>
+            </div>
+            <div>
+                <label>Sort
+                    <select name="sort" data-fancy-select>
+                        @if (Model.Sort == "newest") { <option value="newest" selected>Newest</option> } else { <option value="newest">Newest</option> }
+                        @if (Model.Sort == "price-asc") { <option value="price-asc" selected>Price: low to high</option> } else { <option value="price-asc">Price: low to high</option> }
+                        @if (Model.Sort == "price-desc") { <option value="price-desc" selected>Price: high to low</option> } else { <option value="price-desc">Price: high to low</option> }
+                        @if (Model.Sort == "name") { <option value="name" selected>Name</option> } else { <option value="name">Name</option> }
+                    </select>
+                </label>
+            </div>
+            <div>
+                <label>Min price
+                    <input type="number" name="minPrice" step="0.01" min="0" value="@Model.MinPrice" />
+                </label>
+            </div>
+            <div>
+                <label>Max price
+                    <input type="number" name="maxPrice" step="0.01" min="0" value="@Model.MaxPrice" />
+                </label>
+            </div>
+            <div class="sp-filter-actions">
+                <button class="sp-btn sp-btn-primary" type="submit">Apply</button>
+                <a class="sp-btn sp-btn-outline" asp-controller="Products" asp-action="Index">Reset</a>
+            </div>
+        </form>
+
+        <div class="sp-results-row">
+            <span><strong>@Model.Products.Count</strong> result(s)</span>
+            @if (!string.IsNullOrWhiteSpace(Model.Search))
+            {
+                <span>for “@Model.Search”</span>
+            }
+        </div>
+
+        @if (Model.Products.Count > 0)
+        {
+            <div class="sp-product-grid">
+                @foreach (var p in Model.Products)
+                {
+                    <partial name="_ProductCard" model="p" />
+                }
+            </div>
+        }
+        else
+        {
+            <div class="sp-empty" data-reveal>
+                <div class="sp-empty-icon">⌕</div>
+                <h3>No matching products</h3>
+                <p>Try a different search, widen the price range, or clear filters.</p>
+                <a class="sp-btn sp-btn-primary" asp-controller="Products" asp-action="Index">Clear filters</a>
+            </div>
+        }
+    </div>
+</section>

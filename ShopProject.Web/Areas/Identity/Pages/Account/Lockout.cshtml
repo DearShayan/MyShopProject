@@ -3,16 +3,25 @@
 @{
     ViewData["Title"] = "Account temporarily locked";
 }
-<section class="sp-auth-page">
-    <div class="sp-auth-shell single">
-        <div class="sp-auth-card sp-access-denied">
-            <div class="sp-error-icon">!</div>
-            <span class="sp-auth-kicker">ACCOUNT / SECURITY</span>
-            <h1>Account temporarily locked</h1>
-            <p>Too many unsuccessful sign-in attempts were detected. Please wait and try again later.</p>
-            <div class="sp-hero-actions">
-                <a class="sp-btn sp-btn-primary" asp-controller="Home" asp-action="Index">Back to store</a>
-                <a class="sp-btn sp-btn-ghost" asp-page="./Login">Sign in</a>
+
+<section class="sp-auth-stage">
+    <div class="sp-auth-visual" aria-hidden="true">
+        <div class="sp-auth-visual-media"></div>
+        <div class="sp-auth-visual-copy">
+            <img src="~/images/logo.svg" asp-append-version="true" alt="" width="48" height="48" />
+            <p>ShopProject</p>
+            <h2>A short pause for account safety.</h2>
+        </div>
+    </div>
+
+    <div class="sp-auth-panel">
+        <div class="sp-auth-panel-inner">
+            <div class="sp-auth-status-icon is-warn" aria-hidden="true">!</div>
+            <h1>Temporarily locked</h1>
+            <p class="sp-auth-lead">Too many unsuccessful sign-in attempts were detected. Please wait a bit, then try again.</p>
+            <div class="sp-error-actions">
+                <a class="sp-btn sp-btn-accent" asp-area="" asp-controller="Home" asp-action="Index">Back to store</a>
+                <a class="sp-btn sp-btn-outline" asp-page="./Login">Sign in</a>
             </div>
         </div>
     </div>

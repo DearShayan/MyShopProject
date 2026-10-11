@@ -129,7 +129,7 @@ public class LoginModel : PageModel
             }
             else
             {
-                ModelState.AddModelError(string.Empty, "Invalid login attempt.");
+                ModelState.AddModelError("Input.Password", "Invalid email or password.");
                 return Page();
             }
         }

@@ -2,68 +2,96 @@
 @using Microsoft.AspNetCore.Http.Features
 @model TwoFactorAuthenticationModel
 @{
-    ViewData["Title"] = "Two-factor authentication (2FA)";
+    ViewData["Title"] = "Two-factor authentication";
     ViewData["ActivePage"] = ManageNavPages.TwoFactorAuthentication;
 }
 
+<div class="sp-account-content-head">
+    <div>
+        <span class="sp-kicker">SECURITY</span>
+        <h2>Two-factor authentication</h2>
+        <p>Add an extra step when signing in with an authenticator app.</p>
+    </div>
+</div>
 <partial name="_StatusMessage" for="StatusMessage" />
-<h3>@ViewData["Title"]</h3>
+
 @{
     var consentFeature = HttpContext.Features.Get<ITrackingConsentFeature>();
-    @if (consentFeature?.CanTrack ?? true)
-    {
+}
+@if (!(consentFeature?.CanTrack ?? true))
+{
+    <div class="sp-settings-callout is-danger">
+        <strong>Privacy policy not accepted</strong>
+        <p>Accept the cookie policy before enabling two-factor authentication.</p>
+    </div>
+}
+else
+{
+    <div class="sp-settings-panel">
+        <div class="sp-settings-panel-head">
+            <div>
+                <h3>Status</h3>
+                <p>@(Model.Is2faEnabled ? "Two-factor is turned on for this account." : "Two-factor is currently off.")</p>
+            </div>
+            <span class="sp-settings-badge @(Model.Is2faEnabled ? "is-ok" : "is-muted")">@(Model.Is2faEnabled ? "Enabled" : "Off")</span>
+        </div>
+
         @if (Model.Is2faEnabled)
         {
             if (Model.RecoveryCodesLeft == 0)
             {
-                <div class="alert alert-danger">
-                    <strong>You have no recovery codes left.</strong>
-                    <p>You must <a asp-page="./GenerateRecoveryCodes">generate a new set of recovery codes</a> before you can log in with a recovery code.</p>
+                <div class="sp-settings-callout is-danger">
+                    <strong>No recovery codes left</strong>
+                    <p>You must <a asp-page="./GenerateRecoveryCodes">generate new recovery codes</a> before you can use one to sign in.</p>
                 </div>
             }
             else if (Model.RecoveryCodesLeft == 1)
             {
-                <div class="alert alert-danger">
-                    <strong>You have 1 recovery code left.</strong>
-                    <p>You can <a asp-page="./GenerateRecoveryCodes">generate a new set of recovery codes</a>.</p>
+                <div class="sp-settings-callout is-warn">
+                    <strong>1 recovery code left</strong>
+                    <p><a asp-page="./GenerateRecoveryCodes">Generate a new set</a> so you don’t lose access.</p>
                 </div>
             }
             else if (Model.RecoveryCodesLeft <= 3)
             {
-                <div class="alert alert-warning">
-                    <strong>You have @Model.RecoveryCodesLeft recovery codes left.</strong>
-                    <p>You should <a asp-page="./GenerateRecoveryCodes">generate a new set of recovery codes</a>.</p>
+                <div class="sp-settings-callout is-warn">
+                    <strong>@Model.RecoveryCodesLeft recovery codes left</strong>
+                    <p>Consider <a asp-page="./GenerateRecoveryCodes">generating new codes</a> soon.</p>
                 </div>
             }
 
-            if (Model.IsMachineRemembered)
-            {
-                <form method="post" class="sp-inline-form">
-                    <button type="submit" class="btn btn-primary">Forget this browser</button>
-                </form>
-            }
-            <a asp-page="./Disable2fa" class="btn btn-primary">Disable 2FA</a>
-            <a asp-page="./GenerateRecoveryCodes" class="btn btn-primary">Reset recovery codes</a>
+            <div class="sp-settings-actions">
+                @if (Model.IsMachineRemembered)
+                {
+                    <form method="post" class="sp-inline-form">
+                        <button type="submit" class="sp-btn sp-btn-outline">Forget this browser</button>
+                    </form>
+                }
+                <a asp-page="./Disable2fa" class="sp-btn sp-btn-outline">Disable 2FA</a>
+                <a asp-page="./GenerateRecoveryCodes" class="sp-btn sp-btn-primary">Reset recovery codes</a>
+            </div>
         }
+    </div>
 
-        <h4>Authenticator app</h4>
-        @if (!Model.HasAuthenticator)
-        {
-            <a id="enable-authenticator" asp-page="./EnableAuthenticator" class="btn btn-primary">Add authenticator app</a>
-        }
-        else
-        {
-            <a id="enable-authenticator" asp-page="./EnableAuthenticator" class="btn btn-primary">Set up authenticator app</a>
-            <a id="reset-authenticator" asp-page="./ResetAuthenticator" class="btn btn-primary">Reset authenticator app</a>
-        }
-    }
-    else
-    {
-        <div class="alert alert-danger">
-            <strong>Privacy and cookie policy have not been accepted.</strong>
-            <p>You must accept the policy before you can enable two factor authentication.</p>
+    <div class="sp-settings-panel">
+        <div class="sp-settings-panel-head">
+            <div>
+                <h3>Authenticator app</h3>
+                <p>Use apps like Google Authenticator or Microsoft Authenticator.</p>
+            </div>
         </div>
-    }
+        <div class="sp-settings-actions">
+            @if (!Model.HasAuthenticator)
+            {
+                <a id="enable-authenticator" asp-page="./EnableAuthenticator" class="sp-btn sp-btn-primary">Add authenticator app</a>
+            }
+            else
+            {
+                <a id="enable-authenticator" asp-page="./EnableAuthenticator" class="sp-btn sp-btn-primary">Set up authenticator</a>
+                <a id="reset-authenticator" asp-page="./ResetAuthenticator" class="sp-btn sp-btn-outline">Reset authenticator</a>
+            }
+        </div>
+    </div>
 }
 
 @section Scripts {

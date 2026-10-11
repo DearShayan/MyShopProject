@@ -13,18 +13,20 @@
     </div>
 </div>
 <partial name="_StatusMessage" for="StatusMessage" />
-<form id="profile-form" method="post" class="sp-form-card sp-profile-form">
+<form id="profile-form" method="post" class="sp-settings-form">
     <div asp-validation-summary="ModelOnly" class="sp-validation-summary" role="alert"></div>
-    <label class="sp-auth-field">
-        <span>Username</span>
+    <div class="sp-settings-field">
+        <label for="Username">Username</label>
         <input asp-for="Username" autocomplete="username" disabled />
-    </label>
-    <label class="sp-auth-field">
-        <span>Phone number</span>
+    </div>
+    <div class="sp-settings-field">
+        <label asp-for="Input.PhoneNumber">Phone number</label>
         <input asp-for="Input.PhoneNumber" autocomplete="tel" inputmode="tel" placeholder="Optional phone number" />
         <span asp-validation-for="Input.PhoneNumber" class="field-validation"></span>
-    </label>
-    <div class="sp-profile-actions"><button id="update-profile-button" type="submit" class="sp-btn sp-btn-primary">Save changes</button></div>
+    </div>
+    <div class="sp-profile-actions">
+        <button id="update-profile-button" type="submit" class="sp-btn sp-btn-primary">Save changes</button>
+    </div>
 </form>
 
 @section Scripts {

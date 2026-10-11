@@ -1,24 +1,25 @@
 @page
 @model ResetAuthenticatorModel
 @{
-    ViewData["Title"] = "Reset authenticator key";
+    ViewData["Title"] = "Reset authenticator";
     ViewData["ActivePage"] = ManageNavPages.TwoFactorAuthentication;
 }
 
+<div class="sp-account-content-head">
+    <div>
+        <span class="sp-kicker">SECURITY</span>
+        <h2>Reset authenticator key</h2>
+        <p>Your app will stop working until you set it up again.</p>
+    </div>
+</div>
 <partial name="_StatusMessage" for="StatusMessage" />
-<h3>@ViewData["Title"]</h3>
-<div class="alert alert-warning" role="alert">
-    <p>
-        <span class="glyphicon glyphicon-warning-sign"></span>
-        <strong>If you reset your authenticator key your authenticator app will not work until you reconfigure it.</strong>
-    </p>
-    <p>
-        This process disables 2FA until you verify your authenticator app.
-        If you do not complete your authenticator app configuration you may lose access to your account.
-    </p>
+
+<div class="sp-settings-callout is-warn">
+    <strong>2FA will be disabled until you reconfigure</strong>
+    <p>If you don’t finish setup, you may lose access to your account.</p>
 </div>
-<div>
-    <form id="reset-authenticator-form" method="post">
-        <button id="reset-authenticator-button" class="btn btn-danger" type="submit">Reset authenticator key</button>
-    </form>
-</div>
+
+<form id="reset-authenticator-form" method="post" class="sp-settings-actions">
+    <button id="reset-authenticator-button" class="sp-btn sp-btn-danger" type="submit">Reset authenticator key</button>
+    <a class="sp-btn sp-btn-outline" asp-page="./TwoFactorAuthentication">Cancel</a>
+</form>

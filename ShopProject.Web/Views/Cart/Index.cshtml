@@ -1,6 +1,108 @@
 @model IReadOnlyList<ShopProject.Web.Models.CartItem>
-@{ ViewData["Title"] = "Cart"; var subtotal=Model.Sum(x=>x.Total); var shipping=subtotal>=100m?0m:9.99m; var total=subtotal+shipping; }
-<section class="sp-page"><div class="container"><div class="sp-page-head split"><div><span class="sp-kicker">YOUR BAG</span><h1>Shopping cart</h1><p>@Model.Sum(x=>x.Quantity) item(s) ready for checkout.</p></div>@if(Model.Count>0){<form asp-controller="Cart" asp-action="Clear" method="post" data-confirm="Clear your entire cart?">@Html.AntiForgeryToken()<button class="sp-btn sp-btn-ghost" type="submit">Clear cart</button></form>}</div>
-@if(Model.Count==0){<div class="sp-empty"><div class="sp-empty-icon">🛒</div><h3>Your cart is empty</h3><p>Add a product from the shop to get started.</p><a class="sp-btn sp-btn-primary" asp-controller="Products" asp-action="Index">Continue shopping</a></div>}
-else{<div class="sp-cart-layout"><div class="sp-cart-list">@foreach(var item in Model){<article class="sp-cart-item"><a class="sp-cart-media" asp-controller="Products" asp-action="Details" asp-route-id="@item.ProductId">@if(!string.IsNullOrWhiteSpace(item.ImageUrl)){<img src="@item.ImageUrl" alt="@item.ProductName" loading="lazy"/>}else{<span>@(string.IsNullOrWhiteSpace(item.ProductName) ? "P" : item.ProductName[..1].ToUpperInvariant())</span>}</a><div class="sp-cart-info"><div class="sp-product-meta"><span>Product</span>@if(item.Stock<=5){<span class="sp-stock-low">@item.Stock left</span>}</div><h3><a asp-controller="Products" asp-action="Details" asp-route-id="@item.ProductId">@item.ProductName</a></h3><strong>@item.Price.ToString("C")</strong><span class="sp-cart-stock">Max available: @item.Stock</span></div><form asp-controller="Cart" asp-action="Update" method="post" class="sp-cart-qty">@Html.AntiForgeryToken()<input type="hidden" name="productId" value="@item.ProductId"/><div class="sp-quantity"><button type="button" data-qty="minus" aria-label="Decrease quantity">−</button><input type="number" name="quantity" value="@item.Quantity" min="1" max="@item.Stock" data-qty-input/><button type="button" data-qty="plus" aria-label="Increase quantity">+</button></div><button class="sp-mini-button" type="submit">Update</button></form><div class="sp-cart-total"><strong>@item.Total.ToString("C")</strong><form asp-controller="Cart" asp-action="Remove" method="post">@Html.AntiForgeryToken()<input type="hidden" name="productId" value="@item.ProductId"/><button type="submit" class="sp-remove">Remove</button></form></div></article>}</div><aside class="sp-summary-card"><span class="sp-kicker">ORDER SUMMARY</span><div class="sp-summary-line"><span>Subtotal</span><strong>@subtotal.ToString("C")</strong></div><div class="sp-summary-line"><span>Shipping</span><strong>@(shipping==0?"Free":shipping.ToString("C"))</strong></div>@if(shipping>0){<div class="sp-shipping-hint">Add @((100m-subtotal).ToString("C")) more for free shipping.</div>}<div class="sp-summary-total"><span>Total</span><strong>@total.ToString("C")</strong></div><a class="sp-btn sp-btn-primary wide" asp-controller="Checkout" asp-action="Index">Proceed to checkout</a><a class="sp-summary-back" asp-controller="Products" asp-action="Index">← Continue shopping</a></aside></div>}
-</div></section>
+@{
+    ViewData["Title"] = "Cart";
+    var subtotal = Model.Sum(x => x.Total);
+    var shipping = subtotal >= 100m ? 0m : 9.99m;
+    var total = subtotal + shipping;
+    var progress = Math.Min(100, (int)Math.Round((double)(subtotal / 100m * 100m)));
+}
+<section class="sp-page">
+    <div class="container">
+        <div class="sp-page-head split" data-reveal>
+            <div>
+                <span class="sp-kicker">Your bag</span>
+                <h1>Shopping cart</h1>
+                <p>@Model.Sum(x => x.Quantity) item(s) ready for checkout.</p>
+            </div>
+            @if (Model.Count > 0)
+            {
+                <form asp-controller="Cart" asp-action="Clear" method="post" data-confirm="Clear your entire cart?">
+                    @Html.AntiForgeryToken()
+                    <button class="sp-btn sp-btn-outline" type="submit">Clear cart</button>
+                </form>
+            }
+        </div>
+
+        @if (Model.Count == 0)
+        {
+            <div class="sp-empty" data-reveal>
+                <div class="sp-empty-icon sp-empty-icon-media" aria-hidden="true">
+                    <img src="~/images/icons/empty-cart-3d.jpg" asp-append-version="true" alt="" width="120" height="120" />
+                </div>
+                <h3>Your bag is empty</h3>
+                <p>Browse the collection and add something you love.</p>
+                <a class="sp-btn sp-btn-accent" asp-controller="Products" asp-action="Index">Continue shopping</a>
+            </div>
+        }
+        else
+        {
+            <div class="sp-cart-layout">
+                <div class="sp-cart-list">
+                    @foreach (var item in Model)
+                    {
+                        <article class="sp-cart-item" data-reveal>
+                            <a class="sp-cart-media" asp-controller="Products" asp-action="Details" asp-route-id="@item.ProductId">
+                                @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                                {
+                                    <img src="@item.ImageUrl" alt="@item.ProductName" loading="lazy" />
+                                }
+                                else
+                                {
+                                    <span>@(string.IsNullOrWhiteSpace(item.ProductName) ? "P" : item.ProductName[..1].ToUpperInvariant())</span>
+                                }
+                            </a>
+                            <div class="sp-cart-info">
+                                <div class="sp-product-meta">
+                                    <span>Product</span>
+                                    @if (item.Stock <= 5)
+                                    {
+                                        <span class="sp-stock-low">@item.Stock left</span>
+                                    }
+                                </div>
+                                <h3><a asp-controller="Products" asp-action="Details" asp-route-id="@item.ProductId">@item.ProductName</a></h3>
+                                <strong>@item.Price.ToString("C")</strong>
+                                <span class="sp-cart-stock">Max available: @item.Stock</span>
+                            </div>
+                            <form asp-controller="Cart" asp-action="Update" method="post" class="sp-cart-qty">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="productId" value="@item.ProductId" />
+                                <div class="sp-quantity">
+                                    <button type="button" data-qty="minus" aria-label="Decrease quantity">−</button>
+                                    <input type="number" name="quantity" value="@item.Quantity" min="1" max="@item.Stock" data-qty-input />
+                                    <button type="button" data-qty="plus" aria-label="Increase quantity">+</button>
+                                </div>
+                                <button class="sp-mini-button" type="submit">Update</button>
+                            </form>
+                            <div class="sp-cart-total">
+                                <strong>@item.Total.ToString("C")</strong>
+                                <form asp-controller="Cart" asp-action="Remove" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="productId" value="@item.ProductId" />
+                                    <button type="submit" class="sp-remove">Remove</button>
+                                </form>
+                            </div>
+                        </article>
+                    }
+                </div>
+
+                <aside class="sp-summary-card" data-reveal>
+                    <span class="sp-kicker">Order summary</span>
+                    <div class="sp-summary-line"><span>Subtotal</span><strong>@subtotal.ToString("C")</strong></div>
+                    <div class="sp-summary-line"><span>Shipping</span><strong>@(shipping == 0 ? "Free" : shipping.ToString("C"))</strong></div>
+                    @if (shipping > 0)
+                    {
+                        <div class="sp-shipping-hint">
+                            Add @((100m - subtotal).ToString("C")) more for free shipping.
+                            <div style="margin-top:8px;height:6px;border-radius:999px;background:rgba(12,18,34,.08);overflow:hidden;">
+                                <div style="width:@(progress)%;height:100%;background:var(--accent);border-radius:999px;"></div>
+                            </div>
+                        </div>
+                    }
+                    <div class="sp-summary-total"><span>Total</span><strong>@total.ToString("C")</strong></div>
+                    <a class="sp-btn sp-btn-accent wide" asp-controller="Checkout" asp-action="Index">Proceed to checkout</a>
+                    <a class="sp-summary-back" asp-controller="Products" asp-action="Index">← Continue shopping</a>
+                </aside>
+            </div>
+        }
+    </div>
+</section>

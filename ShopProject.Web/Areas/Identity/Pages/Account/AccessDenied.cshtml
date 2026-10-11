@@ -4,16 +4,24 @@
     ViewData["Title"] = "Access denied";
 }
 
-<section class="sp-auth-page">
-    <div class="container">
-        <div class="sp-auth-card sp-access-denied">
-            <div class="sp-error-icon">!</div>
-            <span class="sp-auth-kicker">ACCOUNT / PERMISSIONS</span>
+<section class="sp-auth-stage">
+    <div class="sp-auth-visual" aria-hidden="true">
+        <div class="sp-auth-visual-media"></div>
+        <div class="sp-auth-visual-copy">
+            <img src="~/images/logo.svg" asp-append-version="true" alt="" width="48" height="48" />
+            <p>ShopProject</p>
+            <h2>This area needs a different permission.</h2>
+        </div>
+    </div>
+
+    <div class="sp-auth-panel">
+        <div class="sp-auth-panel-inner">
+            <div class="sp-auth-status-icon is-warn" aria-hidden="true">!</div>
             <h1>Access denied</h1>
-            <p>Your account is signed in, but it does not have permission to open this area.</p>
-            <div class="sp-hero-actions">
-                <a class="sp-btn sp-btn-primary" asp-controller="Home" asp-action="Index">Back to store</a>
-                <a class="sp-btn sp-btn-ghost" asp-controller="Orders" asp-action="Index">View my orders</a>
+            <p class="sp-auth-lead">You’re signed in, but this account doesn’t have permission to open that area.</p>
+            <div class="sp-error-actions">
+                <a class="sp-btn sp-btn-accent" asp-area="" asp-controller="Home" asp-action="Index">Back to store</a>
+                <a class="sp-btn sp-btn-outline" asp-area="" asp-controller="Orders" asp-action="Index">View my orders</a>
             </div>
         </div>
     </div>

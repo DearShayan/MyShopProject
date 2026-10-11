@@ -42,32 +42,36 @@ public class WishlistController : Controller
         var userId = _userManager.GetUserId(User);
         if (string.IsNullOrWhiteSpace(userId)) return Challenge();
 
-        var product = await _context.Products
-            .AsNoTracking()
-            .FirstOrDefaultAsync(p => p.Id == productId &&
-                                      p.IsActive &&
-                                      p.Category != null &&
-                                      p.Category.IsActive);
-
-        if (product is null) return NotFound();
-
         var existing = await _context.WishlistItems
             .FirstOrDefaultAsync(w => w.ApplicationUserId == userId && w.ProductId == productId);
 
-        if (existing is null)
+        var product = await _context.Products
+            .AsNoTracking()
+            .Include(p => p.Category)
+            .FirstOrDefaultAsync(p => p.Id == productId);
+
+        if (product is null) return NotFound();
+
+        var added = existing is null;
+        string message;
+
+        if (added)
         {
+            if (!product.IsActive || product.Category is null || !product.Category.IsActive)
+                return NotFound();
+
             _context.WishlistItems.Add(new WishlistItem
             {
                 ApplicationUserId = userId,
                 ProductId = productId,
                 CreatedAt = DateTime.UtcNow
             });
-            TempData["WishlistSuccess"] = $"{product.Name} added to your wishlist.";
+            message = $"{product.Name} saved to wishlist.";
         }
         else
         {
-            _context.WishlistItems.Remove(existing);
-            TempData["WishlistSuccess"] = $"{product.Name} removed from your wishlist.";
+            _context.WishlistItems.Remove(existing!);
+            message = $"{product.Name} removed from wishlist.";
         }
 
         try
@@ -76,11 +80,23 @@ public class WishlistController : Controller
         }
         catch (DbUpdateException)
         {
-            // A fast double-click / concurrent request can race the unique index.
             _context.ChangeTracker.Clear();
-            TempData["WishlistSuccess"] = "That wishlist item was already updated. Please refresh the page.";
+            added = !added;
+            message = "Wishlist was already updated.";
         }
 
+        if (IsAjaxRequest())
+        {
+            return Json(new
+            {
+                ok = true,
+                added,
+                productId,
+                message
+            });
+        }
+
+        TempData["WishlistSuccess"] = message;
         return RedirectToSafeLocal(returnUrl);
     }
 
@@ -119,6 +135,15 @@ public class WishlistController : Controller
         TempData["WishlistSuccess"] = "Wishlist cleared.";
 
         return RedirectToAction(nameof(Index));
+    }
+
+    private bool IsAjaxRequest()
+    {
+        if (string.Equals(Request.Headers["X-Requested-With"], "XMLHttpRequest", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        var accept = Request.Headers.Accept.ToString();
+        return accept.Contains("application/json", StringComparison.OrdinalIgnoreCase);
     }
 
     private IActionResult RedirectToSafeLocal(string? returnUrl)

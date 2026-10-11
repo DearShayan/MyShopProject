@@ -1,27 +1,29 @@
 @page
 @model GenerateRecoveryCodesModel
 @{
-    ViewData["Title"] = "Generate two-factor authentication (2FA) recovery codes";
+    ViewData["Title"] = "Generate recovery codes";
     ViewData["ActivePage"] = ManageNavPages.TwoFactorAuthentication;
 }
 
+<div class="sp-account-content-head">
+    <div>
+        <span class="sp-kicker">SECURITY</span>
+        <h2>Generate recovery codes</h2>
+        <p>Store these codes somewhere safe — each one works only once.</p>
+    </div>
+</div>
 <partial name="_StatusMessage" for="StatusMessage" />
-<h3>@ViewData["Title"]</h3>
-<div class="alert alert-warning" role="alert">
+
+<div class="sp-settings-callout is-warn">
+    <strong>Keep them offline if you can</strong>
     <p>
-        <span class="glyphicon glyphicon-warning-sign"></span>
-        <strong>Put these codes in a safe place.</strong>
-    </p>
-    <p>
-        If you lose your device and don't have the recovery codes you will lose access to your account.
-    </p>
-    <p>
-        Generating new recovery codes does not change the keys used in authenticator apps. If you wish to change the key
-        used in an authenticator app you should <a asp-page="./ResetAuthenticator">reset your authenticator keys.</a>
+        If you lose your device and don’t have recovery codes, you can lose access.
+        Generating new codes does not change authenticator app keys —
+        <a asp-page="./ResetAuthenticator">reset the authenticator</a> for that.
     </p>
 </div>
-<div>
-    <form method="post">
-        <button class="btn btn-danger" type="submit">Generate Recovery Codes</button>
-    </form>
-</div>
+
+<form method="post" class="sp-settings-actions">
+    <button class="sp-btn sp-btn-primary" type="submit">Generate recovery codes</button>
+    <a class="sp-btn sp-btn-outline" asp-page="./TwoFactorAuthentication">Cancel</a>
+</form>

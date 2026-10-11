@@ -18,6 +18,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
 using ShopProject.Web.Data;
+using ShopProject.Web.Extensions;
 
 namespace ShopProject.Web.Areas.Identity.Pages.Account;
 
@@ -128,11 +129,7 @@ public class RegisterModel : PageModel
                 {
                     await _userManager.DeleteAsync(user);
 
-                    foreach (var error in roleResult.Errors)
-                    {
-                        ModelState.AddModelError(string.Empty, error.Description);
-                    }
-
+                    ModelState.AddToModelState(roleResult.Errors);
                     return Page();
                 }
 
@@ -158,10 +155,7 @@ public class RegisterModel : PageModel
                     return LocalRedirect(returnUrl);
                 }
             }
-            foreach (var error in result.Errors)
-            {
-                ModelState.AddModelError(string.Empty, error.Description);
-            }
+            ModelState.AddToModelState(result.Errors);
         }
 
         // If we got this far, something failed, redisplay form

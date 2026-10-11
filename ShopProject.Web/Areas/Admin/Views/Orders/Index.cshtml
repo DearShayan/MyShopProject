@@ -1,5 +1,91 @@
 @model IReadOnlyList<ShopProject.Web.Models.Order>
-@{ ViewData["Title"]="Orders"; var search=ViewBag.Search as string; var status=ViewBag.Status as string; var paymentStatus=ViewBag.PaymentStatus as string; }
-<div class="admin-page-head"><div><span class="admin-kicker">FULFILLMENT</span><h2>Orders</h2><p>Review payments, update fulfillment and protect inventory state.</p></div></div>
-<div class="admin-stat-grid compact"><div class="admin-stat"><span class="stat-icon purple">▤</span><div><small>Total</small><strong>@ViewBag.TotalOrders</strong></div></div><div class="admin-stat"><span class="stat-icon orange">◷</span><div><small>Pending</small><strong>@ViewBag.PendingOrders</strong></div></div><div class="admin-stat"><span class="stat-icon blue">↗</span><div><small>Shipped</small><strong>@ViewBag.ShippedOrders</strong></div></div><div class="admin-stat"><span class="stat-icon green">€</span><div><small>Revenue</small><strong>@(((decimal)ViewBag.Revenue).ToString("C"))</strong></div></div></div>
-<section class="admin-panel"><form method="get" class="admin-filter"><input name="search" value="@search" placeholder="Order #, customer or email..."/><select name="status"><option value="">All order status</option>@foreach(string s in ViewBag.Statuses){if(status==s){<option value="@s" selected>@s</option>}else{<option value="@s">@s</option>}}</select><select name="paymentStatus"><option value="">All payment status</option>@foreach(string s in ViewBag.PaymentStatuses){if(paymentStatus==s){<option value="@s" selected>@s</option>}else{<option value="@s">@s</option>}}</select><button class="admin-btn primary" type="submit">Filter</button></form>@if(Model.Count==0){<div class="admin-empty"><span>▤</span><strong>No orders found</strong><p>Try another search or status.</p></div>}else{<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Payment</th><th>Status</th><th>Total</th><th class="right">Open</th></tr></thead><tbody>@foreach(var o in Model){<tr><td><strong>#@o.Id</strong><small class="table-sub">@o.CreatedAt.ToLocalTime().ToString("dd MMM yyyy · HH:mm")</small></td><td><strong>@o.CustomerName</strong><small class="table-sub">@o.Email</small></td><td>@o.Items.Sum(i=>i.Quantity)</td><td><span class="pay-pill @o.PaymentStatus.ToLowerInvariant()">@o.PaymentStatus</span></td><td><span class="admin-status @o.Status.ToLowerInvariant()">@o.Status</span></td><td><strong>@o.Total.ToString("C")</strong></td><td class="right"><a class="row-open" asp-area="Admin" asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id">Details →</a></td></tr>}</tbody></table></div>}</section>
+@{
+    ViewData["Title"] = "Orders";
+    var search = ViewBag.Search as string;
+    var status = ViewBag.Status as string;
+    var paymentStatus = ViewBag.PaymentStatus as string;
+}
+<div class="admin-page">
+    <header class="admin-page-hero">
+        <div>
+            <span class="adash-kicker">Fulfillment</span>
+            <h2>Orders</h2>
+            <p>Payments, packing, and inventory that stays honest after checkout.</p>
+        </div>
+    </header>
+
+    <div class="admin-stat-grid compact">
+        <div class="admin-stat"><span class="stat-icon ink">▤</span><div><small>Total</small><strong>@ViewBag.TotalOrders</strong></div></div>
+        <div class="admin-stat"><span class="stat-icon orange">◷</span><div><small>Pending</small><strong>@ViewBag.PendingOrders</strong></div></div>
+        <div class="admin-stat"><span class="stat-icon blue">↗</span><div><small>Shipped</small><strong>@ViewBag.ShippedOrders</strong></div></div>
+        <div class="admin-stat"><span class="stat-icon green">$</span><div><small>Revenue</small><strong>@(((decimal)ViewBag.Revenue).ToString("C"))</strong></div></div>
+    </div>
+
+    <section class="admin-panel">
+        <form method="get" class="admin-filter">
+            <input name="search" value="@search" placeholder="Order #, customer or email..." />
+            <select name="status">
+                <option value="">All order status</option>
+                @foreach (string s in ViewBag.Statuses)
+                {
+                    if (status == s) { <option value="@s" selected>@s</option> }
+                    else { <option value="@s">@s</option> }
+                }
+            </select>
+            <select name="paymentStatus">
+                <option value="">All payment status</option>
+                @foreach (string s in ViewBag.PaymentStatuses)
+                {
+                    if (paymentStatus == s) { <option value="@s" selected>@s</option> }
+                    else { <option value="@s">@s</option> }
+                }
+            </select>
+            <button class="admin-btn primary" type="submit">Filter</button>
+        </form>
+
+        @if (Model.Count == 0)
+        {
+            <div class="admin-empty"><strong>No orders found</strong><p>Try another search or status.</p></div>
+        }
+        else
+        {
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Order</th>
+                            <th>Customer</th>
+                            <th>Items</th>
+                            <th>Payment</th>
+                            <th>Status</th>
+                            <th>Total</th>
+                            <th class="right">Open</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var o in Model)
+                    {
+                        <tr>
+                            <td>
+                                <strong>#@o.Id</strong>
+                                <small class="table-sub">@o.CreatedAt.ToLocalTime().ToString("dd MMM yyyy · HH:mm")</small>
+                            </td>
+                            <td>
+                                <strong>@o.CustomerName</strong>
+                                <small class="table-sub">@o.Email</small>
+                            </td>
+                            <td>@o.Items.Sum(i => i.Quantity)</td>
+                            <td><span class="pay-pill @o.PaymentStatus.ToLowerInvariant()">@o.PaymentStatus</span></td>
+                            <td><span class="admin-status @o.Status.ToLowerInvariant()">@o.Status</span></td>
+                            <td><strong>@o.Total.ToString("C")</strong></td>
+                            <td class="right">
+                                <a class="row-open" asp-area="Admin" asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id">Details →</a>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>

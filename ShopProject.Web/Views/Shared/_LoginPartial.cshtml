@@ -5,19 +5,33 @@
 @if (SignInManager.IsSignedIn(User))
 {
     <div class="sp-account">
-        <a asp-area="Identity" asp-page="/Account/Manage/Index" class="sp-account-link">
+        <button class="sp-account-trigger" type="button" aria-haspopup="true" aria-expanded="false" data-account-menu>
             <span class="sp-avatar">@(string.IsNullOrWhiteSpace(User.Identity?.Name) ? "U" : User.Identity!.Name![..1].ToUpperInvariant())</span>
-            <span class="sp-account-name">@(User.Identity?.Name ?? "Account")</span>
-        </a>
-        <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home")" method="post">
-            <button class="sp-logout" type="submit">Logout</button>
-        </form>
+            <span class="visually-hidden">Account menu</span>
+        </button>
+        <div class="sp-account-menu" hidden data-account-panel>
+            <div class="sp-account-menu-head">
+                <strong>@(User.Identity?.Name ?? "Account")</strong>
+            </div>
+            <a asp-area="Identity" asp-page="/Account/Manage/Index">Profile</a>
+            <a asp-area="" asp-controller="Orders" asp-action="Index">Orders</a>
+            <a asp-area="" asp-controller="Wishlist" asp-action="Index">Wishlist</a>
+            @if (User.IsInRole("Admin"))
+            {
+                <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Admin</a>
+            }
+            <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })" method="post">
+                <button type="submit">Logout</button>
+            </form>
+        </div>
     </div>
 }
 else
 {
-    <div class="sp-account sp-guest-account">
-        <a asp-area="Identity" asp-page="/Account/Login" class="sp-login-link">Login</a>
-        <a asp-area="Identity" asp-page="/Account/Register" class="sp-register-link">Create account</a>
-    </div>
+    <a asp-area="Identity" asp-page="/Account/Login" class="sp-icon-link" aria-label="Sign in" title="Sign in">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="12" cy="8" r="3.2"/>
+            <path d="M5.5 19.2c1.6-3 4-4.5 6.5-4.5s4.9 1.5 6.5 4.5" stroke-linecap="round"/>
+        </svg>
+    </a>
 }
