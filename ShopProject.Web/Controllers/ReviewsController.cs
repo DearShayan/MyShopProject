@@ -31,7 +31,7 @@ public class ReviewsController : Controller
         if (rating is < 1 or > 5 || string.IsNullOrWhiteSpace(comment) || comment.Length > 1000)
         {
             TempData["ReviewError"] = "Choose a rating from 1 to 5 and enter a review up to 1000 characters.";
-            return RedirectToAction("Details", "Products", new { id = productId });
+            return RedirectToReviews(productId);
         }
 
         var productExists = await _context.Products
@@ -52,7 +52,7 @@ public class ReviewsController : Controller
         if (!purchased)
         {
             TempData["ReviewError"] = "You can review a product after purchasing it.";
-            return RedirectToAction("Details", "Products", new { id = productId });
+            return RedirectToReviews(productId);
         }
 
         var review = await _context.ProductReviews
@@ -91,7 +91,7 @@ public class ReviewsController : Controller
             TempData["ReviewError"] = "This review could not be saved. Please open the product again and try once more.";
         }
 
-        return RedirectToAction("Details", "Products", new { id = productId });
+        return RedirectToReviews(productId);
     }
 
     [HttpPost]
@@ -110,9 +110,12 @@ public class ReviewsController : Controller
             _context.ProductReviews.Remove(review);
             await _context.SaveChangesAsync();
             TempData["ReviewSuccess"] = "Your review was deleted.";
-            return RedirectToAction("Details", "Products", new { id = productId });
+            return RedirectToReviews(productId);
         }
 
         return NotFound();
     }
+
+    private RedirectToActionResult RedirectToReviews(int productId) =>
+        RedirectToAction("Details", "Products", new { id = productId }, fragment: "reviews");
 }
