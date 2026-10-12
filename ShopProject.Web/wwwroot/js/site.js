@@ -377,7 +377,7 @@
     };
 
     const initializeFancySelects = () => {
-        document.querySelectorAll("select[data-fancy-select]").forEach((select) => {
+        document.querySelectorAll("select[data-fancy-select], .sp-review-form select").forEach((select) => {
             if (select.dataset.fancyReady === "1") return;
             select.dataset.fancyReady = "1";
 
