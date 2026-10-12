@@ -33,9 +33,30 @@
                 <span class="sp-brand-text"><strong>ShopProject</strong></span>
             </a>
 
-            <button class="sp-menu-toggle" type="button" data-menu-toggle="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Open navigation menu">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round"/></svg>
-            </button>
+            <div class="sp-header-quick" aria-label="Quick links">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a class="sp-icon-link @(isWishlist ? "is-active" : null)" asp-area="" asp-controller="Wishlist" asp-action="Index" aria-label="Wishlist" title="Wishlist">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <path d="M12 20s-7-4.4-7-9.2A3.8 3.8 0 0 1 12 7.5a3.8 3.8 0 0 1 7 3.3C19 15.6 12 20 12 20Z" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                }
+                <a class="sp-icon-link @(isCart ? "is-active" : null)" asp-area="" asp-controller="Cart" asp-action="Index" aria-label="Shopping cart" title="Cart">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path d="M7 7h14l-1.5 9.2a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.7L5.4 3.8H3" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="10" cy="20" r="1.2" fill="currentColor" stroke="none"/>
+                        <circle cx="17" cy="20" r="1.2" fill="currentColor" stroke="none"/>
+                    </svg>
+                    @if (cartCount > 0)
+                    {
+                        <b>@cartCount</b>
+                    }
+                </a>
+                <button class="sp-menu-toggle" type="button" data-menu-toggle="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Open navigation menu">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round"/></svg>
+                </button>
+            </div>
 
             <div class="sp-nav-collapse" id="mainNav" aria-hidden="true">
                 <nav class="sp-main-links" aria-label="Primary">
@@ -51,14 +72,14 @@
 
                     @if (User.Identity?.IsAuthenticated == true)
                     {
-                        <a class="sp-icon-link @(isWishlist ? "is-active" : null)" asp-area="" asp-controller="Wishlist" asp-action="Index" aria-label="Wishlist" title="Wishlist">
+                        <a class="sp-icon-link sp-actions-icon @(isWishlist ? "is-active" : null)" asp-area="" asp-controller="Wishlist" asp-action="Index" aria-label="Wishlist" title="Wishlist">
                             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                                 <path d="M12 20s-7-4.4-7-9.2A3.8 3.8 0 0 1 12 7.5a3.8 3.8 0 0 1 7 3.3C19 15.6 12 20 12 20Z" stroke-linejoin="round"/>
                             </svg>
                         </a>
                     }
 
-                    <a class="sp-icon-link @(isCart ? "is-active" : null)" asp-area="" asp-controller="Cart" asp-action="Index" aria-label="Shopping cart" title="Cart">
+                    <a class="sp-icon-link sp-actions-icon @(isCart ? "is-active" : null)" asp-area="" asp-controller="Cart" asp-action="Index" aria-label="Shopping cart" title="Cart">
                         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                             <path d="M7 7h14l-1.5 9.2a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.7L5.4 3.8H3" stroke-linecap="round" stroke-linejoin="round"/>
                             <circle cx="10" cy="20" r="1.2" fill="currentColor" stroke="none"/>
