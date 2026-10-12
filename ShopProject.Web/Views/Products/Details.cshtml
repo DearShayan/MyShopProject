@@ -114,7 +114,7 @@
             </div>
         </div>
 
-        <div class="sp-review-section">
+        <div class="sp-review-section" id="reviews">
             <div class="sp-section-head" data-reveal>
                 <div>
                     <span class="sp-kicker">Reviews</span>
@@ -135,8 +135,9 @@
                     <form asp-controller="Reviews" asp-action="Upsert" method="post" class="sp-review-form" data-reveal>
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="productId" value="@p.Id" />
-                        <label>Rating
-                            <select name="rating">
+                        <div class="sp-review-field">
+                            <label for="review-rating">Rating</label>
+                            <select id="review-rating" name="rating" data-fancy-select>
                                 @for (var i = 5; i >= 1; i--)
                                 {
                                     var label = i == 5 ? "Excellent" : i == 4 ? "Great" : i == 3 ? "Good" : i == 2 ? "Fair" : "Poor";
@@ -150,11 +151,14 @@
                                     }
                                 }
                             </select>
-                        </label>
-                        <label>Review
-                            <textarea name="comment" maxlength="1000" rows="5" placeholder="Share your experience...">@Model.CurrentUserReview?.Comment</textarea>
-                        </label>
-                        <button class="sp-btn sp-btn-primary" type="submit">@(Model.CurrentUserReview is null ? "Publish review" : "Update review")</button>
+                        </div>
+                        <div class="sp-review-field">
+                            <label for="review-comment">Review</label>
+                            <textarea id="review-comment" name="comment" maxlength="1000" rows="5" placeholder="Share your experience...">@Model.CurrentUserReview?.Comment</textarea>
+                        </div>
+                        <div class="sp-review-actions">
+                            <button class="sp-btn sp-btn-primary" type="submit">@(Model.CurrentUserReview is null ? "Publish review" : "Update review")</button>
+                        </div>
                     </form>
                 }
                 else if (User.Identity?.IsAuthenticated != true)
