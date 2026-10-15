@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace ShopProject.Web.Models;
 
@@ -17,6 +18,12 @@ public class Category
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-    // Products
+    public int? ParentId { get; set; }
+
+    [ForeignKey(nameof(ParentId))]
+    public Category? Parent { get; set; }
+
+    public ICollection<Category> Children { get; set; } = new List<Category>();
+
     public ICollection<Product> Products { get; set; } = new List<Product>();
 }

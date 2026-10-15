@@ -247,7 +247,14 @@ namespace ShopProject.Web.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<int?>("ParentId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("ParentId", "Name")
+                        .IsUnique()
+                        .HasFilter("[ParentId] IS NOT NULL");
 
                     b.ToTable("Categories");
                 });
@@ -530,6 +537,16 @@ namespace ShopProject.Web.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ShopProject.Web.Models.Category", b =>
+                {
+                    b.HasOne("ShopProject.Web.Models.Category", "Parent")
+                        .WithMany("Children")
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Parent");
+                });
+
             modelBuilder.Entity("ShopProject.Web.Models.Order", b =>
                 {
                     b.HasOne("ShopProject.Web.Data.ApplicationUser", "ApplicationUser")
@@ -611,6 +628,8 @@ namespace ShopProject.Web.Migrations
 
             modelBuilder.Entity("ShopProject.Web.Models.Category", b =>
                 {
+                    b.Navigation("Children");
+
                     b.Navigation("Products");
                 });
 

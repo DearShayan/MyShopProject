@@ -1,0 +1,120 @@
+@model ShopProject.Web.Models.MegaMenuViewModel
+@{
+    var firstRoot = Model.Roots.FirstOrDefault();
+    var firstBrand = firstRoot?.Brands.FirstOrDefault();
+}
+<div class="sp-mega" data-mega-menu>
+    <a class="sp-mega-trigger @(ViewContext.HttpContext.Request.Path.StartsWithSegments("/Products") ? "is-active" : null)"
+       asp-area="" asp-controller="Products" asp-action="Index"
+       data-mega-trigger
+       aria-expanded="false"
+       aria-controls="spMegaPanel"
+       aria-haspopup="true">
+        Shop
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+
+    <div class="sp-mega-panel" id="spMegaPanel" data-mega-panel hidden>
+        <div class="sp-mega-shell">
+            <div class="sp-mega-col" data-mega-roots>
+                <p class="sp-mega-label">Categories</p>
+                <div class="sp-mega-scroll">
+                    @foreach (var root in Model.Roots)
+                    {
+                        <button type="button"
+                                class="sp-mega-item@(root.Id == firstRoot?.Id ? " is-active" : null)"
+                                data-mega-root="@root.Id"
+                                data-href="@Url.Action("Index", "Products", new { area = "", categoryId = root.Id })">
+                            <span>@root.Name</span>
+                            <small>@root.Brands.Count brand(s)</small>
+                        </button>
+                    }
+                </div>
+                <a class="sp-mega-all" asp-area="" asp-controller="Products" asp-action="Index">Browse full catalog →</a>
+            </div>
+
+            <div class="sp-mega-col" data-mega-brands>
+                <p class="sp-mega-label">Brands</p>
+                <div class="sp-mega-scroll">
+                    @foreach (var root in Model.Roots)
+                    {
+                        <div class="sp-mega-brand-group@(root.Id == firstRoot?.Id ? " is-active" : null)" data-mega-brand-group="@root.Id" @(root.Id == firstRoot?.Id ? null : "hidden")>
+                            @if (root.Brands.Count == 0)
+                            {
+                                <p class="sp-mega-empty">No brands yet.</p>
+                            }
+                            else
+                            {
+                                @foreach (var brand in root.Brands)
+                                {
+                                    <button type="button"
+                                            class="sp-mega-item@(brand.Id == firstBrand?.Id && root.Id == firstRoot?.Id ? " is-active" : null)"
+                                            data-mega-brand="@brand.Id"
+                                            data-root="@root.Id"
+                                            data-href="@Url.Action("Index", "Products", new { area = "", categoryId = root.Id, brandId = brand.Id })">
+                                        <span>@brand.Name</span>
+                                        <small>@brand.ItemCount item(s)</small>
+                                    </button>
+                                }
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="sp-mega-col sp-mega-col-wide" data-mega-leaves>
+                <p class="sp-mega-label">Series &amp; models</p>
+                <div class="sp-mega-scroll">
+                    @foreach (var root in Model.Roots)
+                    {
+                        @foreach (var brand in root.Brands)
+                        {
+                            var active = brand.Id == firstBrand?.Id && root.Id == firstRoot?.Id;
+                            <div class="sp-mega-leaf-group@(active ? " is-active" : null)" data-mega-leaf-group="@brand.Id" @(active ? null : "hidden")>
+                                @if (brand.SeriesGroups.Count == 0 && brand.DirectProducts.Count == 0)
+                                {
+                                    <p class="sp-mega-empty">No models listed yet.</p>
+                                }
+                                else
+                                {
+                                    @foreach (var series in brand.SeriesGroups)
+                                    {
+                                        <div class="sp-mega-series-block">
+                                            <a class="sp-mega-series-title"
+                                               asp-area="" asp-controller="Products" asp-action="Index"
+                                               asp-route-categoryId="@root.Id"
+                                               asp-route-brandId="@brand.Id"
+                                               asp-route-seriesId="@series.Id">@series.Name</a>
+                                            @if (series.Products.Count > 0)
+                                            {
+                                                <div class="sp-mega-leaf-grid">
+                                                    @foreach (var product in series.Products)
+                                                    {
+                                                        <a class="sp-mega-leaf" asp-area="" asp-controller="Products" asp-action="Details" asp-route-id="@product.Id">@product.Name</a>
+                                                    }
+                                                </div>
+                                            }
+                                        </div>
+                                    }
+                                    @if (brand.DirectProducts.Count > 0)
+                                    {
+                                        <div class="sp-mega-series-block">
+                                            <p class="sp-mega-series-title">Models</p>
+                                            <div class="sp-mega-leaf-grid">
+                                                @foreach (var product in brand.DirectProducts)
+                                                {
+                                                    <a class="sp-mega-leaf" asp-area="" asp-controller="Products" asp-action="Details" asp-route-id="@product.Id">@product.Name</a>
+                                                }
+                                            </div>
+                                        </div>
+                                    }
+                                }
+                                <a class="sp-mega-all" asp-area="" asp-controller="Products" asp-action="Index" asp-route-categoryId="@root.Id" asp-route-brandId="@brand.Id">View all @brand.Name →</a>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

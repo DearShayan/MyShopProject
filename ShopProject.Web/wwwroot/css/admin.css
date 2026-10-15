@@ -924,3 +924,23 @@ body.admin-lightbox-open { overflow: hidden; }
   line-height: 1;
   cursor: pointer;
 }
+/* Hierarchy admin */
+.admin-hero-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.admin-filter-wide{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.admin-filter-wide input,.admin-filter-wide select{min-width:140px;flex:1}
+.admin-tree-table .tree-name{display:flex;align-items:flex-start;gap:8px}
+.admin-tree-table .tree-branch{color:#9aa3b2;font-weight:700;line-height:1.4}
+.admin-tree-table .table-sub{display:block;color:#8b93a7;font-size:12px;margin-top:2px;white-space:normal;max-width:420px}
+.level-pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.02em}
+.level-pill.level-0{background:#e8eefc;color:#1d4ed8}
+.level-pill.level-1{background:#fff4e5;color:#c05621}
+.level-pill.level-2{background:#e7f8ef;color:#157347}
+.row-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center}
+.row-actions .inline-action{display:inline;margin:0}
+.row-actions .text-button{background:none;border:0;padding:0;color:#334155;cursor:pointer;font:inherit;text-decoration:underline;text-underline-offset:2px}
+.row-actions .text-button:hover{color:#e4572e}
+.field-hint{display:block;margin-top:6px;color:#8b93a7;font-size:12px;line-height:1.4}
+.cat-path{white-space:normal;max-width:280px;display:inline-block;line-height:1.35;color:#334155;font-size:13px}
+.tree-depth-0 td:first-child strong{font-size:14px}
+.tree-depth-1 td:first-child{background:rgba(255,244,229,.35)}
+.tree-depth-2 td:first-child{background:rgba(231,248,239,.35)}

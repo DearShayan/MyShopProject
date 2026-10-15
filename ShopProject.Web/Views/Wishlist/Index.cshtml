@@ -23,8 +23,8 @@
                 <img src="~/images/icons/empty-wish-3d.jpg" asp-append-version="true" alt="" width="120" height="120" />
             </div>
             <h3>Your wishlist is empty</h3>
-            <p>Tap the heart on any product and it will live here.</p>
-            <a class="sp-btn sp-btn-accent" asp-controller="Products" asp-action="Index">Browse products</a>
+            <p>Tap the heart on a GPU, laptop, or prebuilt — saved gear shows up here.</p>
+            <a class="sp-btn sp-btn-accent" asp-controller="Products" asp-action="Index">Browse gaming gear</a>
         </div>
 
         @if (Model.Count > 0)
@@ -67,11 +67,11 @@
                             </div>
                             <div class="sp-product-body">
                                 <div class="sp-product-meta">
-                                    <span>@p.Category?.Name</span>
+                                    <span>@(p.Category?.Parent is not null ? $"{p.Category.Parent.Name} · {p.Category.Name}" : p.Category?.Name)</span>
                                     <span class="sp-stock-out">@(p.IsActive ? "Out of stock" : "Inactive")</span>
                                 </div>
                                 <h3>@p.Name</h3>
-                                <p>@(string.IsNullOrWhiteSpace(p.Description) ? "Saved from the ShopProject catalog." : p.Description)</p>
+                                <p>@(string.IsNullOrWhiteSpace(p.Description) ? "Saved from the ShopProject gaming catalog." : p.Description)</p>
                                 <div class="sp-product-foot">
                                     <strong>@p.Price.ToString("C")</strong>
                                     <span class="sp-text-muted">Unavailable</span>

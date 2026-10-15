@@ -10,7 +10,7 @@
     <div class="container">
         <div class="sp-page-head split" data-reveal>
             <div>
-                <span class="sp-kicker">Your bag</span>
+                <span class="sp-kicker">Your cart</span>
                 <h1>Shopping cart</h1>
                 <p>@Model.Sum(x => x.Quantity) item(s) ready for checkout.</p>
             </div>
@@ -29,9 +29,9 @@
                 <div class="sp-empty-icon sp-empty-icon-media" aria-hidden="true">
                     <img src="~/images/icons/empty-cart-3d.jpg" asp-append-version="true" alt="" width="120" height="120" />
                 </div>
-                <h3>Your bag is empty</h3>
-                <p>Browse the collection and add something you love.</p>
-                <a class="sp-btn sp-btn-accent" asp-controller="Products" asp-action="Index">Continue shopping</a>
+                <h3>Your cart is empty</h3>
+                <p>Browse prebuilt PCs, laptops, GPUs, and parts — then add gear when you’re ready.</p>
+                <a class="sp-btn sp-btn-accent" asp-controller="Products" asp-action="Index">Shop the arsenal</a>
             </div>
         }
         else

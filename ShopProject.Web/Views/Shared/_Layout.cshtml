@@ -16,7 +16,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0c1222" />
-    <meta name="description" content="ShopProject — a modern lifestyle storefront for everyday essentials." />
+    <meta name="description" content="ShopProject — gaming PCs, laptops, GPU, CPU, RAM, SSD, and build parts with live stock." />
     <title>@ViewData["Title"] · ShopProject</title>
     <link rel="icon" href="~/images/logo.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="~/fonts/fonts.css" asp-append-version="true" />
@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
-    <div class="sp-promo">Free shipping over <strong>$100</strong> · Secure checkout · Live inventory</div>
+    <div class="sp-promo">Free shipping over <strong>$100</strong> · Secure checkout · Gaming PCs &amp; gear in stock</div>
 
     <header class="sp-header" data-site-header>
         <div class="container sp-nav-shell">
@@ -61,7 +61,7 @@
             <div class="sp-nav-collapse" id="mainNav" aria-hidden="true">
                 <nav class="sp-main-links" aria-label="Primary">
                     <a class="@(isHome ? "is-active" : null)" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                    <a class="@(isShop ? "is-active" : null)" asp-area="" asp-controller="Products" asp-action="Index">Shop</a>
+                    @await Component.InvokeAsync("MegaMenu")
                 </nav>
 
                 <div class="sp-actions">
@@ -120,7 +120,7 @@
             <div class="container sp-newsletter-inner">
                 <div>
                     <span class="sp-kicker">Newsletter</span>
-                    <h2>New drops, quietly.</h2>
+                    <h2>New builds &amp; parts, first.</h2>
                 </div>
                 <form class="sp-newsletter-form" data-newsletter-form>
                     <input type="email" name="email" placeholder="you@email.com" required aria-label="Email for newsletter" />
@@ -138,14 +138,14 @@
                         <img src="~/images/logo.svg" asp-append-version="true" alt="" width="36" height="36" style="border-radius:10px;vertical-align:middle;margin-right:10px;" />
                         ShopProject
                     </span>
-                    <p>A modern storefront for everyday objects — curated catalog, live stock, wishlist and a clean checkout.</p>
+                    <p>Prebuilt PCs, laptops, GPU, CPU, RAM, SSD, and more build parts — curated catalog, live stock, wishlist, and a clean checkout.</p>
                 </div>
                 <div>
                     <h4>Shop</h4>
                     <div class="sp-footer-links">
                         <a asp-area="" asp-controller="Products" asp-action="Index">All products</a>
                         <a asp-area="" asp-controller="Products" asp-action="Index" asp-route-sort="newest">New arrivals</a>
-                        <a asp-area="" asp-controller="Cart" asp-action="Index">Your bag</a>
+                        <a asp-area="" asp-controller="Cart" asp-action="Index">Your cart</a>
                     </div>
                 </div>
                 <div>
@@ -177,7 +177,7 @@
                 </div>
             </div>
             <div class="sp-footer-bottom">
-                <span>© @DateTime.UtcNow.Year ShopProject. Built for modern commerce.</span>
+                <span>© @DateTime.UtcNow.Year ShopProject. Built for gaming commerce.</span>
                 <span>Demo payments only — no real charges.</span>
             </div>
         </div>

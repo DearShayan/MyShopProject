@@ -3,6 +3,15 @@
     ViewData["Title"] = "Products";
     var search = ViewBag.Search as string;
     var status = ViewBag.Status as string;
+    var categoryId = ViewBag.CategoryId as int?;
+    var categoryFilters = ViewBag.CategoryFilterOptions as List<ShopProject.Web.Models.Category> ?? new();
+    string CatPath(ShopProject.Web.Models.Category? c)
+    {
+        if (c is null) return "—";
+        if (c.Parent?.Parent is not null) return $"{c.Parent.Parent.Name} › {c.Parent.Name} › {c.Name}";
+        if (c.Parent is not null) return $"{c.Parent.Name} › {c.Name}";
+        return c.Name;
+    }
 }
 <div class="admin-page">
     <header class="admin-page-hero">
@@ -22,7 +31,7 @@
     </div>
 
     <section class="admin-panel">
-        <form method="get" class="admin-filter">
+        <form method="get" class="admin-filter admin-filter-wide">
             <input name="search" value="@search" placeholder="Search by name or description..." />
             <select name="status">
                 <option value="">All status</option>
@@ -39,8 +48,33 @@
                 else
                 { <option value="out">Out of stock</option> }
             </select>
+            <select name="categoryId">
+                <option value="">All categories</option>
+                @foreach (var c in categoryFilters.Where(x => x.ParentId == null).OrderBy(x => x.Name))
+                {
+                    if (categoryId == c.Id)
+                    {
+                        <option value="@c.Id" selected>@c.Name</option>
+                    }
+                    else
+                    {
+                        <option value="@c.Id">@c.Name</option>
+                    }
+                    foreach (var brand in categoryFilters.Where(x => x.ParentId == c.Id).OrderBy(x => x.Name))
+                    {
+                        if (categoryId == brand.Id)
+                        {
+                            <option value="@brand.Id" selected>↳ @c.Name › @brand.Name</option>
+                        }
+                        else
+                        {
+                            <option value="@brand.Id">↳ @c.Name › @brand.Name</option>
+                        }
+                    }
+                }
+            </select>
             <button class="admin-btn primary" type="submit">Filter</button>
-            @if (!string.IsNullOrWhiteSpace(search) || !string.IsNullOrWhiteSpace(status))
+            @if (!string.IsNullOrWhiteSpace(search) || !string.IsNullOrWhiteSpace(status) || categoryId is not null)
             {
                 <a class="admin-btn soft" asp-area="Admin" asp-controller="Products" asp-action="Index">Reset</a>
             }
@@ -86,7 +120,7 @@
                                     </div>
                                 </div>
                             </td>
-                            <td>@p.Category?.Name</td>
+                            <td><span class="cat-path">@CatPath(p.Category)</span></td>
                             <td><strong>@p.Price.ToString("C")</strong></td>
                             <td><span class="stock-pill @(p.Stock <= 0 ? "out" : p.Stock <= 5 ? "low" : "ok")">@p.Stock</span></td>
                             <td><span class="admin-status @(p.IsActive ? "active" : "inactive")">@(p.IsActive ? "Active" : "Inactive")</span></td>

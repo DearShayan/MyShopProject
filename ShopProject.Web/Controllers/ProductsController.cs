@@ -20,6 +20,8 @@ public class ProductsController : Controller
     public async Task<IActionResult> Index(
         string? search,
         int? categoryId,
+        int? brandId,
+        int? seriesId,
         string sort = "newest",
         decimal? minPrice = null,
         decimal? maxPrice = null)
@@ -38,10 +40,127 @@ public class ProductsController : Controller
         if (minPrice.HasValue && maxPrice.HasValue && minPrice > maxPrice)
             (minPrice, maxPrice) = (maxPrice, minPrice);
 
-        var query = _context.Products
-            .Include(p => p.Category)
+        var allActive = await _context.Categories
             .AsNoTracking()
-            .Where(p => p.IsActive && p.Category!.IsActive);
+            .Where(c => c.IsActive)
+            .ToListAsync();
+
+        var roots = allActive
+            .Where(c => c.ParentId == null)
+            .OrderBy(c => c.Name)
+            .ToList();
+        var rootIds = roots.Select(r => r.Id).ToHashSet();
+
+        int? rootId = null;
+        int? selectedBrandId = brandId;
+        int? selectedSeriesId = seriesId;
+
+        if (categoryId.HasValue)
+        {
+            var selected = allActive.FirstOrDefault(c => c.Id == categoryId.Value);
+            if (selected is not null)
+            {
+                if (selected.ParentId is null)
+                {
+                    rootId = selected.Id;
+                }
+                else
+                {
+                    var parent = allActive.FirstOrDefault(c => c.Id == selected.ParentId);
+                    if (parent?.ParentId is int grandParentId)
+                    {
+                        // series selected via categoryId
+                        rootId = grandParentId;
+                        selectedBrandId ??= parent.Id;
+                        selectedSeriesId ??= selected.Id;
+                    }
+                    else if (parent is not null)
+                    {
+                        // brand selected via categoryId
+                        rootId = parent.Id;
+                        selectedBrandId ??= selected.Id;
+                    }
+                }
+            }
+        }
+
+        if (selectedSeriesId.HasValue)
+        {
+            var series = allActive.FirstOrDefault(c => c.Id == selectedSeriesId.Value);
+            var brand = series?.ParentId is int bid
+                ? allActive.FirstOrDefault(c => c.Id == bid)
+                : null;
+            if (series is null || brand is null || brand.ParentId is null || !rootIds.Contains(brand.ParentId.Value))
+            {
+                selectedSeriesId = null;
+            }
+            else
+            {
+                selectedBrandId = brand.Id;
+                rootId = brand.ParentId;
+            }
+        }
+
+        if (selectedBrandId.HasValue)
+        {
+            var brand = allActive.FirstOrDefault(c => c.Id == selectedBrandId.Value);
+            if (brand is null || brand.ParentId is null || !rootIds.Contains(brand.ParentId.Value))
+            {
+                selectedBrandId = null;
+                selectedSeriesId = null;
+            }
+            else
+            {
+                rootId = brand.ParentId;
+                if (selectedSeriesId.HasValue)
+                {
+                    var series = allActive.FirstOrDefault(c => c.Id == selectedSeriesId.Value);
+                    if (series?.ParentId != brand.Id)
+                        selectedSeriesId = null;
+                }
+            }
+        }
+
+        var brandsByCategory = allActive
+            .Where(c => c.ParentId != null && rootIds.Contains(c.ParentId.Value))
+            .GroupBy(c => c.ParentId!.Value)
+            .ToDictionary(
+                g => g.Key,
+                g => (IReadOnlyList<BrandOption>)g
+                    .OrderBy(c => c.Name)
+                    .Select(c => new BrandOption { Id = c.Id, Name = c.Name })
+                    .ToList());
+
+        var brandIdSet = brandsByCategory.Values.SelectMany(v => v.Select(b => b.Id)).ToHashSet();
+        var seriesByBrand = allActive
+            .Where(c => c.ParentId != null && brandIdSet.Contains(c.ParentId.Value))
+            .GroupBy(c => c.ParentId!.Value)
+            .ToDictionary(
+                g => g.Key,
+                g => (IReadOnlyList<BrandOption>)g
+                    .OrderBy(c => c.Name)
+                    .Select(c => new BrandOption { Id = c.Id, Name = c.Name })
+                    .ToList());
+
+        var brandOptions = rootId.HasValue && brandsByCategory.TryGetValue(rootId.Value, out var brands)
+            ? brands
+            : Array.Empty<BrandOption>();
+        var seriesOptions = selectedBrandId.HasValue && seriesByBrand.TryGetValue(selectedBrandId.Value, out var seriesList)
+            ? seriesList
+            : Array.Empty<BrandOption>();
+
+        var filterIds = ResolveCategoryFilterIds(allActive, rootId, selectedBrandId, selectedSeriesId);
+
+        var query = _context.Products
+            .Include(p => p.Category)!
+                .ThenInclude(c => c!.Parent)!
+                .ThenInclude(p => p!.Parent)
+            .AsNoTracking()
+            .Where(p => p.IsActive &&
+                        p.Category!.IsActive &&
+                        (p.Category.ParentId == null ||
+                         (p.Category.Parent!.IsActive &&
+                          (p.Category.Parent.ParentId == null || p.Category.Parent.Parent!.IsActive))));
 
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -50,8 +169,8 @@ public class ProductsController : Controller
                 (p.Description != null && p.Description.Contains(search)));
         }
 
-        if (categoryId.HasValue)
-            query = query.Where(p => p.CategoryId == categoryId.Value);
+        if (filterIds is { Count: > 0 })
+            query = query.Where(p => filterIds.Contains(p.CategoryId));
 
         if (minPrice.HasValue)
             query = query.Where(p => p.Price >= minPrice.Value);
@@ -68,11 +187,6 @@ public class ProductsController : Controller
         };
 
         var products = await query.ToListAsync();
-        var categories = await _context.Categories
-            .AsNoTracking()
-            .Where(c => c.IsActive)
-            .OrderBy(c => c.Name)
-            .ToListAsync();
 
         var wishlistedIds = new HashSet<int>();
         var userId = _userManager.GetUserId(User);
@@ -90,10 +204,26 @@ public class ProductsController : Controller
         return View(new ProductListViewModel
         {
             Products = products,
-            Categories = categories,
+            RootCategories = roots,
+            BrandCategories = brandOptions.Select(b => new Category
+            {
+                Id = b.Id,
+                Name = b.Name,
+                ParentId = rootId
+            }).ToList(),
+            SeriesCategories = seriesOptions.Select(s => new Category
+            {
+                Id = s.Id,
+                Name = s.Name,
+                ParentId = selectedBrandId
+            }).ToList(),
+            BrandsByCategory = brandsByCategory,
+            SeriesByBrand = seriesByBrand,
             WishlistedProductIds = wishlistedIds,
             Search = search,
-            CategoryId = categoryId,
+            CategoryId = rootId,
+            BrandId = selectedBrandId,
+            SeriesId = selectedSeriesId,
             Sort = sort,
             MinPrice = minPrice,
             MaxPrice = maxPrice
@@ -106,11 +236,16 @@ public class ProductsController : Controller
             return NotFound();
 
         var product = await _context.Products
-            .Include(p => p.Category)
+            .Include(p => p.Category)!
+                .ThenInclude(c => c!.Parent)!
+                .ThenInclude(p => p!.Parent)
             .AsNoTracking()
             .FirstOrDefaultAsync(p => p.Id == id.Value &&
                                       p.IsActive &&
-                                      p.Category!.IsActive);
+                                      p.Category!.IsActive &&
+                                      (p.Category.ParentId == null ||
+                                       (p.Category.Parent!.IsActive &&
+                                        (p.Category.Parent.ParentId == null || p.Category.Parent.Parent!.IsActive))));
 
         if (product is null)
             return NotFound();
@@ -130,12 +265,24 @@ public class ProductsController : Controller
         var reviewCount = await _context.ProductReviews
             .CountAsync(r => r.ProductId == product.Id && r.IsApproved);
 
+        var siblingCategoryIds = new List<int> { product.CategoryId };
+        if (product.Category?.ParentId is int parentId)
+        {
+            var siblingIds = await _context.Categories
+                .AsNoTracking()
+                .Where(c => c.ParentId == parentId && c.IsActive)
+                .Select(c => c.Id)
+                .ToListAsync();
+            siblingCategoryIds = siblingIds;
+        }
+
         var related = await _context.Products
             .AsNoTracking()
-            .Include(p => p.Category)
+            .Include(p => p.Category)!
+                .ThenInclude(c => c!.Parent)
             .Where(p => p.IsActive &&
                         p.Category!.IsActive &&
-                        p.CategoryId == product.CategoryId &&
+                        siblingCategoryIds.Contains(p.CategoryId) &&
                         p.Id != product.Id)
             .OrderByDescending(p => p.CreatedAt)
             .Take(4)
@@ -174,5 +321,41 @@ public class ProductsController : Controller
             AverageRating = average,
             ReviewCount = reviewCount
         });
+    }
+
+    private static HashSet<int>? ResolveCategoryFilterIds(
+        IReadOnlyList<Category> allActive,
+        int? rootId,
+        int? brandId,
+        int? seriesId)
+    {
+        if (seriesId.HasValue)
+            return CollectDescendants(allActive, seriesId.Value);
+
+        if (brandId.HasValue)
+            return CollectDescendants(allActive, brandId.Value);
+
+        if (!rootId.HasValue)
+            return null;
+
+        return CollectDescendants(allActive, rootId.Value);
+    }
+
+    private static HashSet<int> CollectDescendants(IReadOnlyList<Category> allActive, int id)
+    {
+        var ids = new HashSet<int> { id };
+        var queue = new Queue<int>();
+        queue.Enqueue(id);
+        while (queue.Count > 0)
+        {
+            var current = queue.Dequeue();
+            foreach (var child in allActive.Where(c => c.ParentId == current))
+            {
+                if (ids.Add(child.Id))
+                    queue.Enqueue(child.Id);
+            }
+        }
+
+        return ids;
     }
 }
