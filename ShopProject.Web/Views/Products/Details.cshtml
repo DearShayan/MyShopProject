@@ -12,7 +12,23 @@
         <div class="sp-breadcrumb">
             <a asp-controller="Products" asp-action="Index">Shop</a>
             <span>›</span>
-            @if (p.Category is not null)
+            @if (p.Category?.Parent?.Parent is not null)
+            {
+                <a asp-controller="Products" asp-action="Index" asp-route-categoryId="@p.Category.Parent.ParentId">@p.Category.Parent.Parent.Name</a>
+                <span>›</span>
+                <a asp-controller="Products" asp-action="Index" asp-route-categoryId="@p.Category.Parent.ParentId" asp-route-brandId="@p.Category.ParentId">@p.Category.Parent.Name</a>
+                <span>›</span>
+                <a asp-controller="Products" asp-action="Index" asp-route-categoryId="@p.Category.Parent.ParentId" asp-route-brandId="@p.Category.ParentId" asp-route-seriesId="@p.CategoryId">@p.Category.Name</a>
+                <span>›</span>
+            }
+            else if (p.Category?.Parent is not null)
+            {
+                <a asp-controller="Products" asp-action="Index" asp-route-categoryId="@p.Category.ParentId">@p.Category.Parent.Name</a>
+                <span>›</span>
+                <a asp-controller="Products" asp-action="Index" asp-route-categoryId="@p.Category.ParentId" asp-route-brandId="@p.CategoryId">@p.Category.Name</a>
+                <span>›</span>
+            }
+            else if (p.Category is not null)
             {
                 <a asp-controller="Products" asp-action="Index" asp-route-categoryId="@p.CategoryId">@p.Category.Name</a>
                 <span>›</span>
@@ -38,7 +54,13 @@
             </div>
 
             <div class="sp-detail-content" data-reveal>
-                <span class="sp-product-category">@(p.Category?.Name ?? "Collection")</span>
+                <span class="sp-product-category">@(
+                    p.Category?.Parent?.Parent is not null
+                        ? $"{p.Category.Parent.Parent.Name} · {p.Category.Parent.Name} · {p.Category.Name}"
+                        : p.Category?.Parent is not null
+                            ? $"{p.Category.Parent.Name} · {p.Category.Name}"
+                            : (p.Category?.Name ?? "Collection")
+                )</span>
                 <h1>@p.Name</h1>
                 <div class="sp-rating-summary">
                     <span class="sp-stars">@string.Concat(Enumerable.Repeat("★", rounded))@string.Concat(Enumerable.Repeat("☆", 5 - rounded))</span>
@@ -50,7 +72,7 @@
                      data-unit-price="@p.Price.ToString(System.Globalization.CultureInfo.InvariantCulture)">
                     @p.Price.ToString("C")
                 </div>
-                <p class="sp-detail-description">@(string.IsNullOrWhiteSpace(p.Description) ? "A quality piece from the ShopProject collection — designed for everyday use with clear stock and a simple checkout." : p.Description)</p>
+                <p class="sp-detail-description">@(string.IsNullOrWhiteSpace(p.Description) ? "A curated pick from the ShopProject gaming catalog — clear stock and a simple checkout." : p.Description)</p>
 
                 @{
                     var stockLevel = p.Stock <= 0 ? "out"
@@ -102,7 +124,7 @@
                             <input type="number" name="quantity" value="1" min="1" max="@Math.Max(1, p.Stock)" data-qty-input />
                             <button type="button" data-qty="plus" aria-label="Increase quantity">+</button>
                         </div>
-                        <button class="sp-btn sp-btn-accent" type="submit" @(p.Stock <= 0 ? "disabled" : null)>Add to bag</button>
+                        <button class="sp-btn sp-btn-accent" type="submit" @(p.Stock <= 0 ? "disabled" : null)>Add to cart</button>
                     </form>
                 </div>
 

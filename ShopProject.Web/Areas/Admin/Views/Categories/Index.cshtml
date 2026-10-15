@@ -1,68 +1,123 @@
-@model IReadOnlyList<ShopProject.Web.Models.Category>
+@model IReadOnlyList<ShopProject.Web.Areas.Admin.Controllers.AdminCategoryRow>
 @{
     ViewData["Title"] = "Categories";
     var search = ViewBag.Search as string;
     var status = ViewBag.Status as string;
+    var level = ViewBag.Level as string;
+    var parentId = ViewBag.ParentId as int?;
+    var parentOptions = ViewBag.ParentFilterOptions as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
 }
 <div class="admin-page">
     <header class="admin-page-hero">
         <div>
             <span class="adash-kicker">Catalog</span>
             <h2>Categories</h2>
-            <p>Organize the storefront and control what shoppers browse first.</p>
+            <p>Manage Category → Brand → Series hierarchy used by the shop mega menu and filters.</p>
         </div>
-        <a class="admin-btn primary" asp-area="Admin" asp-controller="Categories" asp-action="Create">+ New category</a>
+        <div class="admin-hero-actions">
+            <a class="admin-btn soft" asp-area="Admin" asp-controller="Categories" asp-action="Create">+ Root category</a>
+            <a class="admin-btn primary" asp-area="Admin" asp-controller="Categories" asp-action="Create">+ Add item</a>
+        </div>
     </header>
 
     <div class="admin-stat-grid compact">
         <div class="admin-stat"><span class="stat-icon ink">◈</span><div><small>Total</small><strong>@ViewBag.TotalCategories</strong></div></div>
-        <div class="admin-stat"><span class="stat-icon green">✓</span><div><small>Active</small><strong>@ViewBag.ActiveCategories</strong></div></div>
-        <div class="admin-stat"><span class="stat-icon orange">◌</span><div><small>Inactive</small><strong>@ViewBag.InactiveCategories</strong></div></div>
-        <div class="admin-stat"><span class="stat-icon blue">≡</span><div><small>Described</small><strong>@ViewBag.WithDescription</strong></div></div>
+        <div class="admin-stat"><span class="stat-icon blue">1</span><div><small>Categories</small><strong>@ViewBag.RootCount</strong></div></div>
+        <div class="admin-stat"><span class="stat-icon orange">2</span><div><small>Brands</small><strong>@ViewBag.BrandCount</strong></div></div>
+        <div class="admin-stat"><span class="stat-icon green">3</span><div><small>Series</small><strong>@ViewBag.SeriesCount</strong></div></div>
     </div>
 
     <section class="admin-panel">
-        <form method="get" class="admin-filter">
-            <input name="search" value="@search" placeholder="Search categories..." />
+        <form method="get" class="admin-filter admin-filter-wide">
+            <input name="search" value="@search" placeholder="Search name or path..." />
+            <select name="level">
+                <option value="">All levels</option>
+                @if (level == "root") { <option value="root" selected>Categories (root)</option> } else { <option value="root">Categories (root)</option> }
+                @if (level == "brand") { <option value="brand" selected>Brands</option> } else { <option value="brand">Brands</option> }
+                @if (level == "series") { <option value="series" selected>Series</option> } else { <option value="series">Series</option> }
+            </select>
             <select name="status">
                 <option value="">All status</option>
                 @if (status == "active") { <option value="active" selected>Active</option> } else { <option value="active">Active</option> }
                 @if (status == "inactive") { <option value="inactive" selected>Inactive</option> } else { <option value="inactive">Inactive</option> }
             </select>
+            <select name="parentId">
+                <option value="">All parents</option>
+                @foreach (var p in parentOptions)
+                {
+                    if (parentId == (int)p.Id)
+                    {
+                        <option value="@p.Id" selected>@p.Level · @p.Path</option>
+                    }
+                    else
+                    {
+                        <option value="@p.Id">@p.Level · @p.Path</option>
+                    }
+                }
+            </select>
             <button class="admin-btn primary" type="submit">Filter</button>
+            @if (!string.IsNullOrWhiteSpace(search) || !string.IsNullOrWhiteSpace(status) || !string.IsNullOrWhiteSpace(level) || parentId is not null)
+            {
+                <a class="admin-btn soft" asp-area="Admin" asp-controller="Categories" asp-action="Index">Reset</a>
+            }
         </form>
 
         @if (Model.Count == 0)
         {
-            <div class="admin-empty"><strong>No categories found</strong><p>Create a category to start organizing products.</p></div>
+            <div class="admin-empty">
+                <strong>No categories found</strong>
+                <p>Create a root category, then add brands and series under it.</p>
+                <a class="admin-btn primary" asp-area="Admin" asp-controller="Categories" asp-action="Create">Create first category</a>
+            </div>
         }
         else
         {
             <div class="admin-table-wrap">
-                <table class="admin-table">
+                <table class="admin-table admin-tree-table">
                     <thead>
                         <tr>
-                            <th>Name</th>
-                            <th>Description</th>
+                            <th>Name / path</th>
+                            <th>Level</th>
+                            <th>Children</th>
                             <th>Products</th>
                             <th>Status</th>
                             <th class="right">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
-                    @foreach (var c in Model)
+                    @foreach (var row in Model)
                     {
-                        <tr>
+                        var c = row.Category;
+                        var pad = row.Depth * 18;
+                        <tr class="tree-depth-@row.Depth">
                             <td>
-                                <strong>@c.Name</strong>
-                                <small class="table-sub">Created @c.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")</small>
+                                <div class="tree-name" style="padding-left:@(pad)px">
+                                    @if (row.Depth > 0)
+                                    {
+                                        <span class="tree-branch" aria-hidden="true">↳</span>
+                                    }
+                                    <div>
+                                        <strong>@c.Name</strong>
+                                        <small class="table-sub">@row.Path</small>
+                                    </div>
+                                </div>
                             </td>
-                            <td>@(string.IsNullOrWhiteSpace(c.Description) ? "—" : c.Description)</td>
-                            <td>@c.Products.Count</td>
+                            <td><span class="level-pill level-@row.Depth">@row.LevelLabel</span></td>
+                            <td>@row.ChildCount</td>
+                            <td>@row.ProductCount</td>
                             <td><span class="admin-status @(c.IsActive ? "active" : "inactive")">@(c.IsActive ? "Active" : "Inactive")</span></td>
                             <td class="right">
                                 <div class="row-actions">
+                                    @if (row.Depth < 2)
+                                    {
+                                        <a asp-area="Admin" asp-controller="Categories" asp-action="Create" asp-route-parentId="@c.Id">+ Sub</a>
+                                    }
                                     <a asp-area="Admin" asp-controller="Categories" asp-action="Edit" asp-route-id="@c.Id">Edit</a>
+                                    <form asp-area="Admin" asp-controller="Categories" asp-action="ToggleActive" method="post" class="inline-action">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@c.Id" />
+                                        <button type="submit" class="text-button">@(c.IsActive ? "Disable" : "Enable")</button>
+                                    </form>
                                     <a class="danger-link" asp-area="Admin" asp-controller="Categories" asp-action="Delete" asp-route-id="@c.Id">Delete</a>
                                 </div>
                             </td>

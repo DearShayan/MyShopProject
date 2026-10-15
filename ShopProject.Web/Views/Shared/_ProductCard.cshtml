@@ -34,7 +34,13 @@
     </div>
     <div class="sp-product-body">
         <div class="sp-product-meta">
-            <span>@(Model.Category?.Name ?? "Collection")</span>
+            <span>@(
+                Model.Category?.Parent?.Parent is not null
+                    ? $"{Model.Category.Parent.Parent.Name} · {Model.Category.Parent.Name} · {Model.Category.Name}"
+                    : Model.Category?.Parent is not null
+                        ? $"{Model.Category.Parent.Name} · {Model.Category.Name}"
+                        : (Model.Category?.Name ?? "Collection")
+            )</span>
             @if (Model.Stock <= 0)
             {
                 <span class="sp-stock-out">Out of stock</span>
@@ -49,7 +55,7 @@
             }
         </div>
         <h3><a asp-controller="Products" asp-action="Details" asp-route-id="@Model.Id">@Model.Name</a></h3>
-        <p>@(string.IsNullOrWhiteSpace(Model.Description) ? "A carefully selected piece from the ShopProject collection." : Model.Description)</p>
+        <p>@(string.IsNullOrWhiteSpace(Model.Description) ? "A curated pick from the ShopProject gaming catalog." : Model.Description)</p>
         <div class="sp-product-foot">
             <strong>@Model.Price.ToString("C")</strong>
             <div class="sp-product-actions">

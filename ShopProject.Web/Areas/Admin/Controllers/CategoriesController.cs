@@ -17,45 +17,138 @@ public class CategoriesController : Controller
         _context = context;
     }
 
-    public async Task<IActionResult> Index(string? search, string? status)
+    public async Task<IActionResult> Index(string? search, string? status, string? level, int? parentId)
     {
         search = search?.Trim();
         status = status?.ToLowerInvariant();
-        var query = _context.Categories.Include(c => c.Products).AsNoTracking().AsQueryable();
+        level = level?.ToLowerInvariant();
+
+        var all = await _context.Categories
+            .AsNoTracking()
+            .Include(c => c.Parent)!
+                .ThenInclude(p => p!.Parent)
+            .Include(c => c.Products)
+            .Include(c => c.Children)
+            .ToListAsync();
+
+        var byId = all.ToDictionary(c => c.Id);
+        int DepthOf(Category c)
+        {
+            var d = 0;
+            var cur = c;
+            while (cur.ParentId is int pid && byId.TryGetValue(pid, out var parent))
+            {
+                d++;
+                cur = parent;
+                if (d > 8) break;
+            }
+            return d;
+        }
+
+        string PathOf(Category c)
+        {
+            var parts = new List<string> { c.Name };
+            var cur = c;
+            while (cur.ParentId is int pid && byId.TryGetValue(pid, out var parent))
+            {
+                parts.Insert(0, parent.Name);
+                cur = parent;
+            }
+            return string.Join(" › ", parts);
+        }
+
+        IEnumerable<Category> query = all;
 
         if (!string.IsNullOrWhiteSpace(search))
-            query = query.Where(c => c.Name.Contains(search) || (c.Description != null && c.Description.Contains(search)));
+        {
+            query = query.Where(c =>
+                c.Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                (c.Description != null && c.Description.Contains(search, StringComparison.OrdinalIgnoreCase)) ||
+                PathOf(c).Contains(search, StringComparison.OrdinalIgnoreCase));
+        }
 
         if (status == "active") query = query.Where(c => c.IsActive);
         else if (status == "inactive") query = query.Where(c => !c.IsActive);
         else status = null;
 
+        if (level == "root") query = query.Where(c => DepthOf(c) == 0);
+        else if (level == "brand") query = query.Where(c => DepthOf(c) == 1);
+        else if (level == "series") query = query.Where(c => DepthOf(c) == 2);
+        else level = null;
+
+        if (parentId is int pidFilter)
+            query = query.Where(c => c.ParentId == pidFilter || c.Id == pidFilter);
+
+        var list = query
+            .Select(c => new AdminCategoryRow
+            {
+                Category = c,
+                Depth = DepthOf(c),
+                Path = PathOf(c),
+                ChildCount = c.Children.Count,
+                ProductCount = c.Products.Count,
+                LevelLabel = DepthOf(c) switch
+                {
+                    0 => "Category",
+                    1 => "Brand",
+                    _ => "Series"
+                }
+            })
+            .OrderBy(r => r.Path, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(r => r.Depth)
+            .ThenBy(r => r.Category.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
         ViewBag.Search = search;
         ViewBag.Status = status;
-        ViewBag.TotalCategories = await _context.Categories.CountAsync();
-        ViewBag.ActiveCategories = await _context.Categories.CountAsync(c => c.IsActive);
-        ViewBag.InactiveCategories = await _context.Categories.CountAsync(c => !c.IsActive);
-        ViewBag.WithDescription = await _context.Categories.CountAsync(c => c.Description != null && c.Description != "");
-        return View(await query.OrderBy(c => c.Name).ToListAsync());
+        ViewBag.Level = level;
+        ViewBag.ParentId = parentId;
+        ViewBag.TotalCategories = all.Count;
+        ViewBag.RootCount = all.Count(c => DepthOf(c) == 0);
+        ViewBag.BrandCount = all.Count(c => DepthOf(c) == 1);
+        ViewBag.SeriesCount = all.Count(c => DepthOf(c) >= 2);
+        ViewBag.ActiveCategories = all.Count(c => c.IsActive);
+        ViewBag.ParentFilterOptions = all
+            .Where(c => DepthOf(c) < 2)
+            .OrderBy(c => PathOf(c), StringComparer.OrdinalIgnoreCase)
+            .Select(c => new { c.Id, Path = PathOf(c), Level = DepthOf(c) == 0 ? "Category" : "Brand" })
+            .ToList();
+
+        return View(list);
     }
 
-    [HttpGet] public IActionResult Create() => View(new Category { IsActive = true });
+    [HttpGet]
+    public async Task<IActionResult> Create(int? parentId)
+    {
+        var model = new Category { IsActive = true, ParentId = parentId };
+        await LoadParentOptions();
+        ViewBag.SuggestedLevel = await DescribeParentLevelAsync(parentId);
+        return View(model);
+    }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(
-        [Bind("Name,Description,IsActive")] Category category)
+        [Bind("Name,Description,IsActive,ParentId")] Category category)
     {
         category.Name = category.Name?.Trim() ?? string.Empty;
-        category.Description = string.IsNullOrWhiteSpace(category.Description) ? null : category.Description.Trim();
-        if (await _context.Categories.AnyAsync(c => c.Name == category.Name))
-            ModelState.AddModelError(nameof(Category.Name), "A category with this name already exists.");
-        if (!ModelState.IsValid) return View(category);
+        category.Description = string.IsNullOrWhiteSpace(category.Description)
+            ? null
+            : category.Description.Trim();
+
+        await ValidateCategoryAsync(category);
+        if (!ModelState.IsValid)
+        {
+            await LoadParentOptions();
+            ViewBag.SuggestedLevel = await DescribeParentLevelAsync(category.ParentId);
+            return View(category);
+        }
+
         category.CreatedAt = DateTime.UtcNow;
         _context.Categories.Add(category);
         await _context.SaveChangesAsync();
-        TempData["AdminSuccess"] = "Category created successfully.";
-        return RedirectToAction(nameof(Index));
+        TempData["AdminSuccess"] = $"{await LevelNameAsync(category.ParentId)} \"{category.Name}\" created.";
+        return RedirectToAction(nameof(Index), new { parentId = category.ParentId });
     }
 
     [HttpGet]
@@ -63,28 +156,61 @@ public class CategoriesController : Controller
     {
         if (id is null) return NotFound();
         var category = await _context.Categories.FindAsync(id.Value);
-        return category is null ? NotFound() : View(category);
+        if (category is null) return NotFound();
+        await LoadParentOptions(category.Id);
+        ViewBag.SuggestedLevel = await DescribeParentLevelAsync(category.ParentId);
+        ViewBag.ChildCount = await _context.Categories.CountAsync(c => c.ParentId == category.Id);
+        ViewBag.ProductCount = await _context.Products.CountAsync(p => p.CategoryId == category.Id);
+        ViewBag.CanAddChild = await CanAddChildAsync(category);
+        return View(category);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(
         int id,
-        [Bind("Id,Name,Description,IsActive")] Category category)
+        [Bind("Id,Name,Description,IsActive,ParentId")] Category category)
     {
         if (id != category.Id) return BadRequest();
+
         category.Name = category.Name?.Trim() ?? string.Empty;
-        category.Description = string.IsNullOrWhiteSpace(category.Description) ? null : category.Description.Trim();
-        if (await _context.Categories.AnyAsync(c => c.Id != id && c.Name == category.Name))
-            ModelState.AddModelError(nameof(Category.Name), "A category with this name already exists.");
-        if (!ModelState.IsValid) return View(category);
+        category.Description = string.IsNullOrWhiteSpace(category.Description)
+            ? null
+            : category.Description.Trim();
+
+        await ValidateCategoryAsync(category, id);
+        if (!ModelState.IsValid)
+        {
+            await LoadParentOptions(id);
+            ViewBag.SuggestedLevel = await DescribeParentLevelAsync(category.ParentId);
+            ViewBag.ChildCount = await _context.Categories.CountAsync(c => c.ParentId == id);
+            ViewBag.ProductCount = await _context.Products.CountAsync(p => p.CategoryId == id);
+            return View(category);
+        }
+
         var existing = await _context.Categories.FindAsync(id);
         if (existing is null) return NotFound();
+
         existing.Name = category.Name;
         existing.Description = category.Description;
         existing.IsActive = category.IsActive;
+        existing.ParentId = category.ParentId;
         await _context.SaveChangesAsync();
-        TempData["AdminSuccess"] = "Category updated successfully.";
+
+        TempData["AdminSuccess"] = $"\"{existing.Name}\" updated.";
+        return RedirectToAction(nameof(Index), new { parentId = existing.ParentId });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToggleActive(int id)
+    {
+        var category = await _context.Categories.FindAsync(id);
+        if (category is null) return NotFound();
+
+        category.IsActive = !category.IsActive;
+        await _context.SaveChangesAsync();
+        TempData["AdminSuccess"] = $"\"{category.Name}\" is now {(category.IsActive ? "active" : "inactive")}.";
         return RedirectToAction(nameof(Index));
     }
 
@@ -92,9 +218,16 @@ public class CategoriesController : Controller
     public async Task<IActionResult> Delete(int? id)
     {
         if (id is null) return NotFound();
-        var category = await _context.Categories.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id.Value);
+        var category = await _context.Categories
+            .AsNoTracking()
+            .Include(c => c.Parent)!
+                .ThenInclude(p => p!.Parent)
+            .FirstOrDefaultAsync(c => c.Id == id.Value);
         if (category is null) return NotFound();
+
         ViewBag.ProductCount = await _context.Products.CountAsync(p => p.CategoryId == category.Id);
+        ViewBag.ChildCount = await _context.Categories.CountAsync(c => c.ParentId == category.Id);
+        ViewBag.Path = await BuildPathAsync(category.Id);
         return View(category);
     }
 
@@ -104,15 +237,261 @@ public class CategoriesController : Controller
     {
         var category = await _context.Categories.FindAsync(id);
         if (category is null) return NotFound();
+
         var productCount = await _context.Products.CountAsync(p => p.CategoryId == id);
         if (productCount > 0)
         {
-            TempData["AdminError"] = $"This category is used by {productCount} product(s). Deactivate it instead.";
+            TempData["AdminError"] = $"This item is used by {productCount} product(s). Deactivate it instead.";
             return RedirectToAction(nameof(Index));
         }
+
+        var childCount = await _context.Categories.CountAsync(c => c.ParentId == id);
+        if (childCount > 0)
+        {
+            TempData["AdminError"] = $"This item has {childCount} subcategor(y/ies). Remove or reassign them first.";
+            return RedirectToAction(nameof(Index));
+        }
+
         _context.Categories.Remove(category);
         await _context.SaveChangesAsync();
-        TempData["AdminSuccess"] = "Category deleted successfully.";
+        TempData["AdminSuccess"] = "Category deleted.";
         return RedirectToAction(nameof(Index));
     }
+
+    /// <summary>JSON: children of a category (brands under root, or series under brand).</summary>
+    [HttpGet]
+    public async Task<IActionResult> Children(int? parentId)
+    {
+        var items = await _context.Categories
+            .AsNoTracking()
+            .Where(c => c.IsActive && c.ParentId == parentId)
+            .OrderBy(c => c.Name)
+            .Select(c => new { c.Id, c.Name, c.ParentId })
+            .ToListAsync();
+
+        return Json(items);
+    }
+
+    /// <summary>Full tree for admin cascading pickers.</summary>
+    [HttpGet]
+    public async Task<IActionResult> Tree()
+    {
+        var all = await _context.Categories
+            .AsNoTracking()
+            .Where(c => c.IsActive)
+            .OrderBy(c => c.Name)
+            .Select(c => new { c.Id, c.Name, c.ParentId })
+            .ToListAsync();
+
+        var roots = all.Where(c => c.ParentId == null).Select(root => new
+        {
+            root.Id,
+            root.Name,
+            Brands = all.Where(b => b.ParentId == root.Id).Select(brand => new
+            {
+                brand.Id,
+                brand.Name,
+                Series = all.Where(s => s.ParentId == brand.Id)
+                    .Select(s => new { s.Id, s.Name })
+                    .ToList()
+            }).ToList()
+        }).ToList();
+
+        return Json(roots);
+    }
+
+    private async Task LoadParentOptions(int? excludeId = null)
+    {
+        var all = await _context.Categories
+            .AsNoTracking()
+            .Include(c => c.Parent)
+            .Where(c => c.IsActive || (excludeId.HasValue && c.Id == excludeId))
+            .ToListAsync();
+
+        var byId = all.ToDictionary(c => c.Id);
+        int Depth(Category c)
+        {
+            var d = 0;
+            var cur = c;
+            while (cur.ParentId is int pid && byId.TryGetValue(pid, out var p))
+            {
+                d++;
+                cur = p;
+                if (d > 8) break;
+            }
+            return d;
+        }
+
+        // Parents can only be roots or brands (depth 0/1). Exclude self + descendants.
+        var forbidden = new HashSet<int>();
+        if (excludeId is int ex)
+        {
+            forbidden.Add(ex);
+            var queue = new Queue<int>();
+            queue.Enqueue(ex);
+            while (queue.Count > 0)
+            {
+                var id = queue.Dequeue();
+                foreach (var child in all.Where(c => c.ParentId == id))
+                {
+                    if (forbidden.Add(child.Id))
+                        queue.Enqueue(child.Id);
+                }
+            }
+        }
+
+        var candidates = all
+            .Where(c => Depth(c) < 2 && !forbidden.Contains(c.Id))
+            .OrderBy(c =>
+            {
+                if (c.ParentId is int pid && byId.TryGetValue(pid, out var p))
+                    return $"{p.Name} › {c.Name}";
+                return c.Name;
+            }, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        ViewBag.ParentCategories = candidates;
+        ViewBag.ParentDepth = candidates.ToDictionary(c => c.Id, Depth);
+    }
+
+    private async Task ValidateCategoryAsync(Category category, int? excludeId = null)
+    {
+        if (string.IsNullOrWhiteSpace(category.Name))
+            ModelState.AddModelError(nameof(Category.Name), "Name is required.");
+
+        if (category.ParentId.HasValue)
+        {
+            if (excludeId.HasValue && category.ParentId == excludeId.Value)
+            {
+                ModelState.AddModelError(nameof(Category.ParentId), "An item cannot be its own parent.");
+            }
+            else
+            {
+                var parent = await _context.Categories
+                    .AsNoTracking()
+                    .Include(c => c.Parent)
+                    .FirstOrDefaultAsync(c => c.Id == category.ParentId.Value);
+
+                if (parent is null)
+                {
+                    ModelState.AddModelError(nameof(Category.ParentId), "Parent was not found.");
+                }
+                else if (parent.Parent?.ParentId is not null)
+                {
+                    ModelState.AddModelError(nameof(Category.ParentId),
+                        "Maximum depth is Category → Brand → Series.");
+                }
+                else if (excludeId.HasValue)
+                {
+                    // Prevent cycles: parent cannot be a descendant of the edited node.
+                    var descendantIds = await CollectDescendantIdsAsync(excludeId.Value);
+                    if (descendantIds.Contains(category.ParentId.Value))
+                    {
+                        ModelState.AddModelError(nameof(Category.ParentId),
+                            "Cannot move an item under one of its own subcategories.");
+                    }
+                }
+            }
+        }
+
+        var duplicate = await _context.Categories.AnyAsync(c =>
+            c.Name == category.Name &&
+            c.ParentId == category.ParentId &&
+            (!excludeId.HasValue || c.Id != excludeId.Value));
+
+        if (duplicate)
+            ModelState.AddModelError(nameof(Category.Name),
+                "An item with this name already exists under the same parent.");
+    }
+
+    private async Task<HashSet<int>> CollectDescendantIdsAsync(int rootId)
+    {
+        var all = await _context.Categories
+            .AsNoTracking()
+            .Select(c => new { c.Id, c.ParentId })
+            .ToListAsync();
+
+        var ids = new HashSet<int>();
+        var queue = new Queue<int>();
+        queue.Enqueue(rootId);
+        while (queue.Count > 0)
+        {
+            var current = queue.Dequeue();
+            foreach (var child in all.Where(c => c.ParentId == current))
+            {
+                if (ids.Add(child.Id))
+                    queue.Enqueue(child.Id);
+            }
+        }
+
+        return ids;
+    }
+
+    private async Task<string> DescribeParentLevelAsync(int? parentId)
+    {
+        if (parentId is null)
+            return "Creating a root Category (e.g. GPU, CPU, Laptops).";
+
+        var parent = await _context.Categories
+            .AsNoTracking()
+            .Include(c => c.Parent)
+            .FirstOrDefaultAsync(c => c.Id == parentId.Value);
+
+        if (parent is null)
+            return "Parent not found.";
+
+        if (parent.ParentId is null)
+            return $"Creating a Brand under Category “{parent.Name}”.";
+
+        return $"Creating a Series under Brand “{parent.Name}” ({parent.Parent?.Name}).";
+    }
+
+    private async Task<string> LevelNameAsync(int? parentId)
+    {
+        if (parentId is null) return "Category";
+        var parent = await _context.Categories.AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == parentId.Value);
+        if (parent is null) return "Item";
+        return parent.ParentId is null ? "Brand" : "Series";
+    }
+
+    private async Task<bool> CanAddChildAsync(Category category)
+    {
+        if (category.ParentId is null)
+            return true;
+
+        var parent = await _context.Categories.AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == category.ParentId.Value);
+        // Brand (parent is root) can get series; series cannot.
+        return parent?.ParentId is null;
+    }
+
+    private async Task<string> BuildPathAsync(int id)
+    {
+        var all = await _context.Categories.AsNoTracking()
+            .Select(c => new { c.Id, c.Name, c.ParentId })
+            .ToListAsync();
+        var byId = all.ToDictionary(c => c.Id);
+        if (!byId.TryGetValue(id, out var cur))
+            return "";
+
+        var parts = new List<string> { cur.Name };
+        while (cur.ParentId is int pid && byId.TryGetValue(pid, out var parent))
+        {
+            parts.Insert(0, parent.Name);
+            cur = parent;
+        }
+
+        return string.Join(" › ", parts);
+    }
+}
+
+public class AdminCategoryRow
+{
+    public Category Category { get; init; } = null!;
+    public int Depth { get; init; }
+    public string Path { get; init; } = "";
+    public string LevelLabel { get; init; } = "";
+    public int ChildCount { get; init; }
+    public int ProductCount { get; init; }
 }

@@ -1,20 +1,33 @@
 @model ShopProject.Web.Models.ProductListViewModel
+@using System.Text.Json
 @{
     ViewData["Title"] = "Shop";
     ViewData["WishlistedProductIds"] = Model.WishlistedProductIds;
     ViewData["ShowQuickAdd"] = true;
+    var hasBrands = Model.BrandCategories.Count > 0;
+    var hasSeries = Model.SeriesCategories.Count > 0;
+    var brandsJson = JsonSerializer.Serialize(
+        Model.BrandsByCategory.ToDictionary(
+            kv => kv.Key.ToString(),
+            kv => kv.Value.Select(b => new { id = b.Id, name = b.Name }).ToList()));
+    var seriesJson = JsonSerializer.Serialize(
+        Model.SeriesByBrand.ToDictionary(
+            kv => kv.Key.ToString(),
+            kv => kv.Value.Select(b => new { id = b.Id, name = b.Name }).ToList()));
 }
 <section class="sp-page">
     <div class="container">
         <div class="sp-page-head" data-reveal>
             <div>
-                <span class="sp-kicker">Catalog</span>
-                <h1>Find your next favorite.</h1>
-                <p>Search, filter by category and price, then sort the live store inventory.</p>
+                <span class="sp-kicker">Gaming catalog</span>
+                <h1>Find your next upgrade.</h1>
+                <p>Filter by category, brand, and series — Intel Core i7, Ryzen 7, RTX 40, and more.</p>
             </div>
         </div>
 
-        <form method="get" class="sp-filter-card" data-reveal>
+        <script type="application/json" id="sp-brands-map">@Html.Raw(brandsJson)</script>
+        <script type="application/json" id="sp-series-map">@Html.Raw(seriesJson)</script>
+        <form method="get" class="sp-filter-card@(hasBrands ? " has-brand" : null)@(hasSeries ? " has-series" : null)" data-reveal data-filter-form>
             <div class="sp-filter-main">
                 <label>Search
                     <input name="search" value="@Model.Search" placeholder="Search products..." />
@@ -22,9 +35,9 @@
             </div>
             <div>
                 <label>Category
-                    <select name="categoryId" data-fancy-select>
+                    <select name="categoryId" data-fancy-select data-category-filter>
                         <option value="">All categories</option>
-                        @foreach (var c in Model.Categories)
+                        @foreach (var c in Model.RootCategories)
                         {
                             if (Model.CategoryId == c.Id)
                             {
@@ -33,6 +46,42 @@
                             else
                             {
                                 <option value="@c.Id">@c.Name</option>
+                            }
+                        }
+                    </select>
+                </label>
+            </div>
+            <div class="sp-filter-brand@(hasBrands ? null : " is-hidden")" data-brand-filter-wrap>
+                <label>Brand
+                    <select name="brandId" data-fancy-select data-brand-filter>
+                        <option value="">All brands</option>
+                        @foreach (var b in Model.BrandCategories)
+                        {
+                            if (Model.BrandId == b.Id)
+                            {
+                                <option value="@b.Id" selected>@b.Name</option>
+                            }
+                            else
+                            {
+                                <option value="@b.Id">@b.Name</option>
+                            }
+                        }
+                    </select>
+                </label>
+            </div>
+            <div class="sp-filter-series@(hasSeries ? null : " is-hidden")" data-series-filter-wrap>
+                <label>Series
+                    <select name="seriesId" data-fancy-select data-series-filter>
+                        <option value="">All series</option>
+                        @foreach (var s in Model.SeriesCategories)
+                        {
+                            if (Model.SeriesId == s.Id)
+                            {
+                                <option value="@s.Id" selected>@s.Name</option>
+                            }
+                            else
+                            {
+                                <option value="@s.Id">@s.Name</option>
                             }
                         }
                     </select>

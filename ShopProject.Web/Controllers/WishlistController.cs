@@ -26,8 +26,9 @@ public class WishlistController : Controller
 
         var items = await _context.WishlistItems
             .AsNoTracking()
-            .Include(w => w.Product)
-            .ThenInclude(p => p!.Category)
+            .Include(w => w.Product)!
+                .ThenInclude(p => p!.Category)!
+                .ThenInclude(c => c!.Parent)
             .Where(w => w.ApplicationUserId == userId)
             .OrderByDescending(w => w.CreatedAt)
             .ToListAsync();

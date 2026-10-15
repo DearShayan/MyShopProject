@@ -9,21 +9,21 @@
     <div class="sp-hero-shell">
         <div class="sp-hero-main">
             <div class="sp-hero-copy">
-                <p class="sp-hero-eyebrow">ShopProject · New season</p>
-                <h1>Objects made for everyday rooms.</h1>
-                <p>Editorial picks with live stock, saved lists, and a checkout that stays out of the way.</p>
+                <p class="sp-hero-eyebrow">ShopProject · PCs &amp; parts</p>
+                <h1>Build louder. Play cleaner.</h1>
+                <p>Prebuilt PCs, gaming laptops, and parts — GPU, CPU, RAM, SSD, boards, power, cooling. Live stock, saved builds, clean checkout.</p>
                 <div class="sp-hero-actions">
-                    <a class="sp-btn sp-btn-on-dark" asp-controller="Products" asp-action="Index">Shop the catalog</a>
-                    <a class="sp-hero-link" href="#arrivals">See new arrivals</a>
+                    <a class="sp-btn sp-btn-on-dark" asp-controller="Products" asp-action="Index">Shop the arsenal</a>
+                    <a class="sp-hero-link" href="#arrivals">See new drops</a>
                 </div>
                 <dl class="sp-hero-meta">
                     <div>
                         <dt>In stock now</dt>
-                        <dd>@Model.TotalProducts pieces</dd>
+                        <dd>@Model.TotalProducts SKUs</dd>
                     </div>
                     <div>
-                        <dt>Collections</dt>
-                        <dd>@Model.TotalCategories rooms</dd>
+                        <dt>Categories</dt>
+                        <dd>@Model.TotalCategories lines</dd>
                     </div>
                     <div>
                         <dt>Shipping</dt>
@@ -35,7 +35,7 @@
             @if (Model.FeaturedProducts.Count > 0)
             {
                 <aside class="sp-hero-spotlight" aria-label="Featured now">
-                    <p class="sp-hero-spotlight-label">Featured now</p>
+                    <p class="sp-hero-spotlight-label">Hot right now</p>
                     <div class="sp-hero-spotlight-list">
                         @foreach (var p in Model.FeaturedProducts.Take(2))
                         {
@@ -47,22 +47,22 @@
                                     }
                                 </span>
                                 <span class="sp-hero-spot-body">
-                                    <small>@(p.Category?.Name ?? "Collection")</small>
+                                    <small>@(p.Category?.Name ?? "Gear")</small>
                                     <strong>@p.Name</strong>
                                     <em>@p.Price.ToString("C")</em>
                                 </span>
                             </a>
                         }
                     </div>
-                    <a class="sp-hero-spotlight-link" asp-controller="Products" asp-action="Index" asp-route-sort="newest">Browse all picks →</a>
+                    <a class="sp-hero-spotlight-link" asp-controller="Products" asp-action="Index" asp-route-sort="newest">Browse full catalog →</a>
                 </aside>
             }
         </div>
 
         @if (Model.CategoryCards.Count > 0)
         {
-            <nav class="sp-hero-shop" aria-label="Shop by collection">
-                @foreach (var c in Model.CategoryCards.Take(6))
+            <nav class="sp-hero-shop" aria-label="Shop by category">
+                @foreach (var c in Model.CategoryCards.Take(9))
                 {
                     <a asp-controller="Products" asp-action="Index" asp-route-categoryId="@c.Id">
                         <span class="sp-hero-shop-thumb">
@@ -87,33 +87,33 @@
         <div class="sp-promise-head" data-reveal>
             <div>
                 <span class="sp-kicker">Why ShopProject</span>
-                <h2>Built for a calmer checkout.</h2>
+                <h2>Built for serious play.</h2>
             </div>
             <a class="sp-text-link" asp-controller="Products" asp-action="Index">Start shopping</a>
         </div>
         <div class="sp-promise-grid">
             <a class="sp-promise-card" asp-controller="Products" asp-action="Index" data-reveal>
-                <img class="sp-promise-icon" src="/images/icons/icon-stock.svg" alt="" width="72" height="72" />
+                <img class="sp-promise-icon" src="~/images/icons/empty-orders-3d.jpg" asp-append-version="true" alt="" width="96" height="96" />
                 <strong>Live inventory</strong>
-                <p>Stock is checked again at checkout so you only buy what is actually available.</p>
-                <span>View in-stock pieces</span>
+                <p>Stock is checked again at checkout so you only buy gear that is actually available.</p>
+                <span>View in-stock gear</span>
             </a>
             <a class="sp-promise-card" asp-controller="Cart" asp-action="Index" data-reveal>
-                <img class="sp-promise-icon" src="/images/icons/icon-ship.svg" alt="" width="72" height="72" />
+                <img class="sp-promise-icon" src="~/images/icons/empty-cart-3d.jpg" asp-append-version="true" alt="" width="96" height="96" />
                 <strong>Free over $100</strong>
-                <p>Shipping unlocks automatically in your bag when the order crosses the threshold.</p>
-                <span>Open your bag</span>
+                <p>Shipping unlocks automatically in your cart when the order crosses the threshold.</p>
+                <span>Open your cart</span>
             </a>
             <a class="sp-promise-card" asp-controller="Wishlist" asp-action="Index" data-reveal>
-                <img class="sp-promise-icon" src="/images/icons/icon-wish.svg" alt="" width="72" height="72" />
-                <strong>Save for later</strong>
-                <p>Keep pieces on a wishlist while you compare rooms, sizes, and restocks.</p>
+                <img class="sp-promise-icon" src="~/images/icons/empty-wish-3d.jpg" asp-append-version="true" alt="" width="96" height="96" />
+                <strong>Save builds</strong>
+                <p>Park GPUs, CPUs, RAM, and towers on a wishlist while you compare specs and restocks.</p>
                 <span>Go to wishlist</span>
             </a>
             <a class="sp-promise-card" asp-controller="Products" asp-action="Index" asp-route-sort="newest" data-reveal>
-                <img class="sp-promise-icon" src="/images/icons/icon-browse.svg" alt="" width="72" height="72" />
-                <strong>@Model.TotalProducts curated pieces</strong>
-                <p>A tight catalog across @Model.TotalCategories collections — less noise, clearer choices.</p>
+                <img class="sp-promise-icon" src="~/images/icons/icon-browse-3d.jpg" asp-append-version="true" alt="" width="96" height="96" />
+                <strong>@Model.TotalProducts curated SKUs</strong>
+                <p>A focused catalog across @Model.TotalCategories lines — prebuilts, laptops, and every major build part.</p>
                 <span>Browse newest</span>
             </a>
         </div>
@@ -144,8 +144,8 @@
         {
             <div class="sp-empty" data-reveal>
                 <div class="sp-empty-icon">◈</div>
-                <h3>Store is warming up</h3>
-                <p>Add products from the admin panel and they will land here instantly.</p>
+                <h3>Catalog is loading</h3>
+                <p>Add gaming gear from the admin panel and it will show up here instantly.</p>
             </div>
         }
     </div>
@@ -155,8 +155,8 @@
     <div class="container">
         <div class="sp-collections-head" data-reveal>
             <div>
-                <span class="sp-kicker">Shop by room</span>
-                <h2>Collections</h2>
+                <span class="sp-kicker">Shop by category</span>
+                <h2>PCs, laptops &amp; parts</h2>
             </div>
             <a class="sp-text-link" asp-controller="Products" asp-action="Index">View full catalog</a>
         </div>

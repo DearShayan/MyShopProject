@@ -1,6 +1,139 @@
 @model ShopProject.Web.Models.Product
-@{ ViewData["Title"]="Add product"; var categories=ViewBag.Categories as List<ShopProject.Web.Models.Category> ?? new(); }
-<div class="admin-page"><header class="admin-page-hero compact"><div><span class="adash-kicker">CATALOG / NEW</span><h2>Add product</h2><p>Create a polished product listing with image upload and stock control.</p></div><a class="admin-btn soft" asp-area="Admin" asp-controller="Products" asp-action="Index">← Back</a></header>
-<form asp-area="Admin" asp-controller="Products" asp-action="Create" method="post" enctype="multipart/form-data" class="admin-form-layout">@Html.AntiForgeryToken()<div asp-validation-summary="ModelOnly" class="admin-validation"></div><section class="admin-form-card"><div class="admin-form-head"><span>01</span><div><h3>Product basics</h3><p>Name, category, pricing and stock.</p></div></div><div class="admin-form-grid"><label>Product name<input asp-for="Name" placeholder="e.g. Wireless Headphones"/><span asp-validation-for="Name"></span></label><label>Category<select asp-for="CategoryId"><option value="">Choose a category</option>@foreach(var c in categories){<option value="@c.Id">@c.Name</option>}</select><span asp-validation-for="CategoryId"></span></label><label>Price<input asp-for="Price" type="number" step="0.01" min="0" placeholder="0.00"/><span asp-validation-for="Price"></span></label><label>Stock<input asp-for="Stock" type="number" min="0" placeholder="0"/><span asp-validation-for="Stock"></span></label><label class="full">Description<textarea asp-for="Description" rows="6" maxlength="2000" placeholder="Describe the product..."></textarea><span asp-validation-for="Description"></span></label><label class="full">External image URL <input asp-for="ImageUrl" placeholder="Optional: https://..."/><span asp-validation-for="ImageUrl"></span></label></div></section><section class="admin-form-card"><div class="admin-form-head"><span>02</span><div><h3>Product image</h3><p>Upload JPG, PNG or WEBP up to 5 MB.</p></div></div><div class="image-upload-grid"><label class="image-drop"><input type="file" asp-for="ImageFile" id="ImageFile" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"/><span>Choose image</span><small>or drop it here</small></label><div class="admin-image-preview is-empty" id="imagePreview"><div id="imagePreviewPlaceholder">No image selected</div><img id="imagePreviewImage" hidden alt="Product preview"/><div class="admin-image-preview-actions" id="imagePreviewActions" hidden><button type="button" class="admin-btn soft" id="imagePreviewOpen">Preview</button><button type="button" class="admin-btn primary" id="imagePreviewChange">Change</button></div></div></div><div class="upload-filename" id="imageFileName">No image selected</div><span asp-validation-for="ImageFile" class="field-validation"></span></section><section class="admin-form-card inline-form-card"><label class="toggle"><input asp-for="IsActive"/><span></span><div><strong>Publish immediately</strong><small>Active products are visible in the store.</small></div></label></section><div class="admin-form-actions"><a class="admin-btn soft" asp-area="Admin" asp-controller="Products" asp-action="Index">Cancel</a><button class="admin-btn primary" type="submit">Create product</button></div></form>
+@{
+    ViewData["Title"] = "Add product";
+    var categories = ViewBag.Categories as List<ShopProject.Web.Areas.Admin.Controllers.AdminCategoryOption> ?? new();
+    var treeJson = ViewBag.CategoryTreeJson as string ?? "[]";
+}
+<div class="admin-page">
+    <header class="admin-page-hero compact">
+        <div>
+            <span class="adash-kicker">CATALOG / NEW</span>
+            <h2>Add product</h2>
+            <p>Assign to Category → Brand → Series like the storefront mega menu.</p>
+        </div>
+        <a class="admin-btn soft" asp-area="Admin" asp-controller="Products" asp-action="Index">← Back</a>
+    </header>
+
+    <script type="application/json" id="categoryTreeData">@Html.Raw(treeJson)</script>
+    <form asp-area="Admin" asp-controller="Products" asp-action="Create" method="post" enctype="multipart/form-data" class="admin-form-layout" data-category-cascade>
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="admin-validation"></div>
+
+        <section class="admin-form-card">
+            <div class="admin-form-head">
+                <span>01</span>
+                <div>
+                    <h3>Product basics</h3>
+                    <p>Name, hierarchy placement, pricing and stock.</p>
+                </div>
+            </div>
+            <div class="admin-form-grid">
+                <label class="full">
+                    Product name
+                    <input asp-for="Name" placeholder="e.g. GeForce RTX 4070 Super" />
+                    <span asp-validation-for="Name"></span>
+                </label>
+
+                <label>
+                    Category
+                    <select id="pickRoot" data-cascade="root">
+                        <option value="">Choose category…</option>
+                    </select>
+                </label>
+                <label>
+                    Brand
+                    <select id="pickBrand" data-cascade="brand" disabled>
+                        <option value="">Choose brand…</option>
+                    </select>
+                </label>
+                <label>
+                    Series
+                    <select id="pickSeries" data-cascade="series" disabled>
+                        <option value="">Choose series…</option>
+                    </select>
+                </label>
+                <label class="full">
+                    Or pick leaf directly
+                    <select asp-for="CategoryId" id="CategoryId">
+                        <option value="">Choose a category leaf</option>
+                        @foreach (var c in categories)
+                        {
+                            <option value="@c.Id">@c.Path</option>
+                        }
+                    </select>
+                    <span asp-validation-for="CategoryId"></span>
+                    <small class="field-hint">Prefer Series when available. Cascading pickers sync with this field.</small>
+                </label>
+
+                <label>
+                    Price
+                    <input asp-for="Price" type="number" step="0.01" min="0" placeholder="0.00" />
+                    <span asp-validation-for="Price"></span>
+                </label>
+                <label>
+                    Stock
+                    <input asp-for="Stock" type="number" min="0" placeholder="0" />
+                    <span asp-validation-for="Stock"></span>
+                </label>
+                <label class="full">
+                    Description
+                    <textarea asp-for="Description" rows="6" maxlength="2000" placeholder="Describe the product..."></textarea>
+                    <span asp-validation-for="Description"></span>
+                </label>
+                <label class="full">
+                    External image URL
+                    <input asp-for="ImageUrl" placeholder="Optional: https://..." />
+                    <span asp-validation-for="ImageUrl"></span>
+                </label>
+            </div>
+        </section>
+
+        <section class="admin-form-card">
+            <div class="admin-form-head">
+                <span>02</span>
+                <div>
+                    <h3>Product image</h3>
+                    <p>Upload JPG, PNG or WEBP up to 5 MB.</p>
+                </div>
+            </div>
+            <div class="image-upload-grid">
+                <label class="image-drop">
+                    <input type="file" asp-for="ImageFile" id="ImageFile" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+                    <span>Choose image</span>
+                    <small>or drop it here</small>
+                </label>
+                <div class="admin-image-preview is-empty" id="imagePreview">
+                    <div id="imagePreviewPlaceholder">No image selected</div>
+                    <img id="imagePreviewImage" hidden alt="Product preview" />
+                    <div class="admin-image-preview-actions" id="imagePreviewActions" hidden>
+                        <button type="button" class="admin-btn soft" id="imagePreviewOpen">Preview</button>
+                        <button type="button" class="admin-btn primary" id="imagePreviewChange">Change</button>
+                    </div>
+                </div>
+            </div>
+            <div class="upload-filename" id="imageFileName">No image selected</div>
+            <span asp-validation-for="ImageFile" class="field-validation"></span>
+        </section>
+
+        <section class="admin-form-card inline-form-card">
+            <label class="toggle">
+                <input asp-for="IsActive" />
+                <span></span>
+                <div>
+                    <strong>Publish immediately</strong>
+                    <small>Active products are visible in the store.</small>
+                </div>
+            </label>
+        </section>
+
+        <div class="admin-form-actions">
+            <a class="admin-btn soft" asp-area="Admin" asp-controller="Products" asp-action="Index">Cancel</a>
+            <button class="admin-btn primary" type="submit">Create product</button>
+        </div>
+    </form>
 </div>
-@section Scripts{<partial name="_ValidationScriptsPartial"/><script src="~/js/admin-products.js" asp-append-version="true"></script>}
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/admin-products.js" asp-append-version="true"></script>
+    <script src="~/js/admin-category-cascade.js" asp-append-version="true"></script>
+}

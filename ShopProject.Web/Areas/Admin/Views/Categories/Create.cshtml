@@ -1,6 +1,84 @@
 @model ShopProject.Web.Models.Category
-@{ ViewData["Title"]="Add category"; }
-<div class="admin-page"><header class="admin-page-hero compact"><div><span class="adash-kicker">CATALOG / NEW</span><h2>Add category</h2><p>Create a collection customers can browse.</p></div><a class="admin-btn soft" asp-area="Admin" asp-controller="Categories" asp-action="Index">← Back</a></header>
-<form asp-area="Admin" asp-controller="Categories" asp-action="Create" method="post" class="admin-form-layout">@Html.AntiForgeryToken()<div asp-validation-summary="ModelOnly" class="admin-validation"></div><section class="admin-form-card"><div class="admin-form-head"><span>01</span><div><h3>Category details</h3><p>Keep naming clear and concise.</p></div></div><div class="admin-form-grid"><label class="full">Name<input asp-for="Name" placeholder="e.g. Audio & Accessories"/><span asp-validation-for="Name"></span></label><label class="full">Description<textarea asp-for="Description" rows="5" maxlength="500" placeholder="Short description for admins..."></textarea><span asp-validation-for="Description"></span></label></div></section><section class="admin-form-card inline-form-card"><label class="toggle"><input asp-for="IsActive"/><span></span><div><strong>Publish immediately</strong><small>Active categories can be used by products and shown in the storefront.</small></div></label></section><div class="admin-form-actions"><a class="admin-btn soft" asp-area="Admin" asp-controller="Categories" asp-action="Index">Cancel</a><button class="admin-btn primary" type="submit">Create category</button></div></form>
+@{
+    ViewData["Title"] = "Add category";
+    var parents = ViewBag.ParentCategories as List<ShopProject.Web.Models.Category> ?? new();
+    var parentDepth = ViewBag.ParentDepth as Dictionary<int, int> ?? new();
+    var hint = ViewBag.SuggestedLevel as string ?? "";
+}
+<div class="admin-page">
+    <header class="admin-page-hero compact">
+        <div>
+            <span class="adash-kicker">CATALOG / NEW</span>
+            <h2>Add category item</h2>
+            <p>Build the same Category → Brand → Series tree the storefront uses.</p>
+        </div>
+        <a class="admin-btn soft" asp-area="Admin" asp-controller="Categories" asp-action="Index">← Back</a>
+    </header>
+
+    <form asp-area="Admin" asp-controller="Categories" asp-action="Create" method="post" class="admin-form-layout">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="admin-validation"></div>
+
+        <section class="admin-form-card">
+            <div class="admin-form-head">
+                <span>01</span>
+                <div>
+                    <h3>Hierarchy</h3>
+                    <p>@hint</p>
+                </div>
+            </div>
+            <div class="admin-form-grid">
+                <label class="full">
+                    Parent
+                    <select asp-for="ParentId" id="ParentId">
+                        <option value="">— None (root Category) —</option>
+                        @foreach (var p in parents)
+                        {
+                            var depth = parentDepth.GetValueOrDefault(p.Id);
+                            var label = depth == 0
+                                ? $"Category · {p.Name}"
+                                : $"Brand · {p.Parent?.Name} › {p.Name}";
+                            if (Model.ParentId == p.Id)
+                            {
+                                <option value="@p.Id" selected>@label</option>
+                            }
+                            else
+                            {
+                                <option value="@p.Id">@label</option>
+                            }
+                        }
+                    </select>
+                    <span asp-validation-for="ParentId"></span>
+                    <small class="field-hint">Empty = Category · under Category = Brand · under Brand = Series</small>
+                </label>
+                <label class="full">
+                    Name
+                    <input asp-for="Name" placeholder="e.g. NVIDIA / GeForce RTX 40 / ROG Strix" />
+                    <span asp-validation-for="Name"></span>
+                </label>
+                <label class="full">
+                    Description
+                    <textarea asp-for="Description" rows="4" maxlength="500" placeholder="Optional admin notes..."></textarea>
+                    <span asp-validation-for="Description"></span>
+                </label>
+            </div>
+        </section>
+
+        <section class="admin-form-card inline-form-card">
+            <label class="toggle">
+                <input asp-for="IsActive" />
+                <span></span>
+                <div>
+                    <strong>Publish immediately</strong>
+                    <small>Active items appear in shop filters and the mega menu.</small>
+                </div>
+            </label>
+        </section>
+
+        <div class="admin-form-actions">
+            <a class="admin-btn soft" asp-area="Admin" asp-controller="Categories" asp-action="Index">Cancel</a>
+            <button class="admin-btn primary" type="submit">Create</button>
+        </div>
+    </form>
 </div>
-@section Scripts{<partial name="_ValidationScriptsPartial"/>}
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

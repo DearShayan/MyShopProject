@@ -1,6 +1,92 @@
 @model ShopProject.Web.Models.Category
-@{ ViewData["Title"]="Edit category"; }
-<div class="admin-page"><header class="admin-page-hero compact"><div><span class="adash-kicker">CATALOG / EDIT</span><h2>Edit category</h2><p>Update the label, description or visibility.</p></div><a class="admin-btn soft" asp-area="Admin" asp-controller="Categories" asp-action="Index">← Back</a></header>
-<form asp-area="Admin" asp-controller="Categories" asp-action="Edit" method="post" class="admin-form-layout">@Html.AntiForgeryToken()<input type="hidden" asp-for="Id"/><div asp-validation-summary="ModelOnly" class="admin-validation"></div><section class="admin-form-card"><div class="admin-form-head"><span>01</span><div><h3>Category details</h3><p>Changes update the storefront category immediately.</p></div></div><div class="admin-form-grid"><label class="full">Name<input asp-for="Name"/><span asp-validation-for="Name"></span></label><label class="full">Description<textarea asp-for="Description" rows="5" maxlength="500"></textarea><span asp-validation-for="Description"></span></label></div></section><section class="admin-form-card inline-form-card"><label class="toggle"><input asp-for="IsActive"/><span></span><div><strong>Visible category</strong><small>Inactive categories cannot receive new active products.</small></div></label></section><div class="admin-form-actions"><a class="admin-btn soft" asp-area="Admin" asp-controller="Categories" asp-action="Index">Cancel</a><button class="admin-btn primary" type="submit">Save changes</button></div></form>
+@{
+    ViewData["Title"] = "Edit category";
+    var parents = ViewBag.ParentCategories as List<ShopProject.Web.Models.Category> ?? new();
+    var parentDepth = ViewBag.ParentDepth as Dictionary<int, int> ?? new();
+    var hint = ViewBag.SuggestedLevel as string ?? "";
+    var childCount = (int)(ViewBag.ChildCount ?? 0);
+    var productCount = (int)(ViewBag.ProductCount ?? 0);
+}
+<div class="admin-page">
+    <header class="admin-page-hero compact">
+        <div>
+            <span class="adash-kicker">CATALOG / EDIT</span>
+            <h2>Edit @Model.Name</h2>
+            <p>@hint · @childCount child(ren) · @productCount product(s)</p>
+        </div>
+        <div class="admin-hero-actions">
+            @if (ViewBag.CanAddChild is true)
+            {
+                <a class="admin-btn soft" asp-area="Admin" asp-controller="Categories" asp-action="Create" asp-route-parentId="@Model.Id">+ Add subcategory</a>
+            }
+            <a class="admin-btn soft" asp-area="Admin" asp-controller="Categories" asp-action="Index">← Back</a>
+        </div>
+    </header>
+
+    <form asp-area="Admin" asp-controller="Categories" asp-action="Edit" method="post" class="admin-form-layout">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+        <div asp-validation-summary="ModelOnly" class="admin-validation"></div>
+
+        <section class="admin-form-card">
+            <div class="admin-form-head">
+                <span>01</span>
+                <div>
+                    <h3>Details</h3>
+                    <p>Rename, re-parent (max depth 3), or change visibility.</p>
+                </div>
+            </div>
+            <div class="admin-form-grid">
+                <label class="full">
+                    Parent
+                    <select asp-for="ParentId" id="ParentId">
+                        <option value="">— None (root Category) —</option>
+                        @foreach (var p in parents)
+                        {
+                            var depth = parentDepth.GetValueOrDefault(p.Id);
+                            var label = depth == 0
+                                ? $"Category · {p.Name}"
+                                : $"Brand · {p.Parent?.Name} › {p.Name}";
+                            if (Model.ParentId == p.Id)
+                            {
+                                <option value="@p.Id" selected>@label</option>
+                            }
+                            else
+                            {
+                                <option value="@p.Id">@label</option>
+                            }
+                        }
+                    </select>
+                    <span asp-validation-for="ParentId"></span>
+                </label>
+                <label class="full">
+                    Name
+                    <input asp-for="Name" />
+                    <span asp-validation-for="Name"></span>
+                </label>
+                <label class="full">
+                    Description
+                    <textarea asp-for="Description" rows="4" maxlength="500"></textarea>
+                    <span asp-validation-for="Description"></span>
+                </label>
+            </div>
+        </section>
+
+        <section class="admin-form-card inline-form-card">
+            <label class="toggle">
+                <input asp-for="IsActive" />
+                <span></span>
+                <div>
+                    <strong>Visible in store</strong>
+                    <small>Inactive items stay in Admin but are hidden from customers.</small>
+                </div>
+            </label>
+        </section>
+
+        <div class="admin-form-actions">
+            <a class="admin-btn soft" asp-area="Admin" asp-controller="Categories" asp-action="Index">Cancel</a>
+            <button class="admin-btn primary" type="submit">Save changes</button>
+        </div>
+    </form>
 </div>
-@section Scripts{<partial name="_ValidationScriptsPartial"/>}
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

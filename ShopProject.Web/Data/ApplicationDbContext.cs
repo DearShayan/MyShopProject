@@ -62,6 +62,16 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             .HasForeignKey(p => p.CategoryId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.Entity<Category>()
+            .HasOne(c => c.Parent)
+            .WithMany(c => c.Children)
+            .HasForeignKey(c => c.ParentId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<Category>()
+            .HasIndex(c => new { c.ParentId, c.Name })
+            .IsUnique();
+
         builder.Entity<WishlistItem>()
             .HasOne(w => w.ApplicationUser)
             .WithMany()

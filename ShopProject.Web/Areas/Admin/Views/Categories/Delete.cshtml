@@ -1,6 +1,60 @@
 @model ShopProject.Web.Models.Category
-@{ ViewData["Title"]="Delete category"; var productCount=(int)(ViewBag.ProductCount??0); }
-<div class="admin-page"><header class="admin-page-hero compact"><div><span class="adash-kicker">CATALOG / DELETE</span><h2>Delete category</h2><p>Review dependencies before removing it.</p></div><a class="admin-btn soft" asp-area="Admin" asp-controller="Categories" asp-action="Index">← Back</a></header>
-<section class="admin-danger-card"><div class="danger-icon">!</div><div><h3>@Model.Name</h3><p>@(productCount>0? $"This category is used by {productCount} product(s). Deactivate it instead of deleting it.":"This category has no products and can be permanently deleted.")</p></div></section>
-@if(productCount==0){<form asp-area="Admin" asp-controller="Categories" asp-action="Delete" method="post" class="admin-form-actions" data-confirm="Delete this category permanently?">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id"/><a class="admin-btn soft" asp-area="Admin" asp-controller="Categories" asp-action="Index">Cancel</a><button class="admin-btn danger" type="submit">Delete permanently</button></form>}
+@{
+    ViewData["Title"] = "Delete category";
+    var productCount = (int)(ViewBag.ProductCount ?? 0);
+    var childCount = (int)(ViewBag.ChildCount ?? 0);
+    var path = ViewBag.Path as string ?? Model.Name;
+    var blocked = productCount > 0 || childCount > 0;
+}
+<div class="admin-page">
+    <header class="admin-page-hero compact">
+        <div>
+            <span class="adash-kicker">CATALOG / DELETE</span>
+            <h2>Delete category</h2>
+            <p>@path</p>
+        </div>
+        <a class="admin-btn soft" asp-area="Admin" asp-controller="Categories" asp-action="Index">← Back</a>
+    </header>
+
+    <section class="admin-danger-card">
+        <div class="danger-icon">!</div>
+        <div>
+            <h3>@Model.Name</h3>
+            @if (blocked)
+            {
+                <p>
+                    @if (productCount > 0)
+                    {
+                        <span>Used by <strong>@productCount</strong> product(s). </span>
+                    }
+                    @if (childCount > 0)
+                    {
+                        <span>Has <strong>@childCount</strong> subcategor(y/ies). </span>
+                    }
+                    Remove or reassign those first, or deactivate instead of deleting.
+                </p>
+            }
+            else
+            {
+                <p>This item has no products or children and can be permanently deleted.</p>
+            }
+        </div>
+    </section>
+
+    @if (!blocked)
+    {
+        <form asp-area="Admin" asp-controller="Categories" asp-action="Delete" method="post" class="admin-form-actions" data-confirm="Delete this item permanently?">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.Id" />
+            <a class="admin-btn soft" asp-area="Admin" asp-controller="Categories" asp-action="Index">Cancel</a>
+            <button class="admin-btn danger" type="submit">Delete permanently</button>
+        </form>
+    }
+    else
+    {
+        <div class="admin-form-actions">
+            <a class="admin-btn soft" asp-area="Admin" asp-controller="Categories" asp-action="Index">Back to list</a>
+            <a class="admin-btn primary" asp-area="Admin" asp-controller="Categories" asp-action="Edit" asp-route-id="@Model.Id">Edit / deactivate</a>
+        </div>
+    }
 </div>

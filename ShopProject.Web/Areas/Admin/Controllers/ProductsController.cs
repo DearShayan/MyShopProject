@@ -33,10 +33,12 @@ public class ProductsController : Controller
         _environment = environment;
     }
 
-    public async Task<IActionResult> Index(string? search, string? status)
+    public async Task<IActionResult> Index(string? search, string? status, int? categoryId)
     {
         var query = _context.Products
-            .Include(p => p.Category)
+            .Include(p => p.Category)!
+                .ThenInclude(c => c!.Parent)!
+                    .ThenInclude(p => p!.Parent)
             .AsNoTracking()
             .AsQueryable();
 
@@ -71,12 +73,42 @@ public class ProductsController : Controller
                 break;
         }
 
+        if (categoryId is int catId && catId > 0)
+        {
+            var allCats = await _context.Categories
+                .AsNoTracking()
+                .Select(c => new { c.Id, c.ParentId })
+                .ToListAsync();
+            var ids = new HashSet<int> { catId };
+            var queue = new Queue<int>();
+            queue.Enqueue(catId);
+            while (queue.Count > 0)
+            {
+                var current = queue.Dequeue();
+                foreach (var child in allCats.Where(c => c.ParentId == current))
+                {
+                    if (ids.Add(child.Id))
+                        queue.Enqueue(child.Id);
+                }
+            }
+
+            query = query.Where(p => ids.Contains(p.CategoryId));
+        }
+
         var products = await query
             .OrderByDescending(p => p.CreatedAt)
             .ToListAsync();
 
         ViewBag.Search = search;
         ViewBag.Status = status;
+        ViewBag.CategoryId = categoryId;
+        ViewBag.CategoryFilterOptions = await _context.Categories
+            .AsNoTracking()
+            .Include(c => c.Parent)!
+                .ThenInclude(p => p!.Parent)
+            .Where(c => c.IsActive)
+            .OrderBy(c => c.Name)
+            .ToListAsync();
 
         ViewBag.TotalProducts =
             await _context.Products.CountAsync();
@@ -294,7 +326,9 @@ public class ProductsController : Controller
             return NotFound();
 
         var product = await _context.Products
-            .Include(p => p.Category)
+            .Include(p => p.Category)!
+                .ThenInclude(c => c!.Parent)!
+                    .ThenInclude(p => p!.Parent)
             .AsNoTracking()
             .FirstOrDefaultAsync(p => p.Id == id.Value);
 
@@ -519,14 +553,122 @@ public class ProductsController : Controller
     {
         var categories = await _context.Categories
             .AsNoTracking()
+            .Include(c => c.Parent)!
+                .ThenInclude(p => p!.Parent)
             .Where(c =>
                 c.IsActive ||
                 (selectedCategoryId.HasValue &&
                  c.Id == selectedCategoryId.Value))
-            .OrderBy(c => c.Name)
             .ToListAsync();
 
-        ViewBag.Categories = categories;
+        var byId = categories.ToDictionary(c => c.Id);
+        string PathOf(Category c)
+        {
+            var parts = new List<string> { c.Name };
+            var cur = c;
+            while (cur.ParentId is int pid && byId.TryGetValue(pid, out var parent))
+            {
+                parts.Insert(0, parent.Name);
+                cur = parent;
+            }
+            return string.Join(" › ", parts);
+        }
+
+        int DepthOf(Category c)
+        {
+            var d = 0;
+            var cur = c;
+            while (cur.ParentId is int pid && byId.TryGetValue(pid, out var parent))
+            {
+                d++;
+                cur = parent;
+                if (d > 8) break;
+            }
+            return d;
+        }
+
+        // Prefer series (depth 2), then brands/roots that have no children.
+        var childParentIds = categories
+            .Where(c => c.ParentId != null)
+            .Select(c => c.ParentId!.Value)
+            .ToHashSet();
+
+        var assignable = categories
+            .Where(c => DepthOf(c) == 2 || !childParentIds.Contains(c.Id))
+            .OrderBy(c => PathOf(c), StringComparer.OrdinalIgnoreCase)
+            .Select(c => new AdminCategoryOption
+            {
+                Id = c.Id,
+                Name = c.Name,
+                Path = PathOf(c),
+                Depth = DepthOf(c)
+            })
+            .ToList();
+
+        // Tree for cascading Category → Brand → Series pickers
+        var roots = categories
+            .Where(c => c.ParentId == null)
+            .OrderBy(c => c.Name)
+            .Select(root => new
+            {
+                root.Id,
+                root.Name,
+                Brands = categories
+                    .Where(b => b.ParentId == root.Id)
+                    .OrderBy(b => b.Name)
+                    .Select(brand => new
+                    {
+                        brand.Id,
+                        brand.Name,
+                        Series = categories
+                            .Where(s => s.ParentId == brand.Id)
+                            .OrderBy(s => s.Name)
+                            .Select(s => new { s.Id, s.Name })
+                            .ToList()
+                    }).ToList()
+            }).ToList();
+
+        int? selectedRoot = null, selectedBrand = null, selectedSeries = null;
+        if (selectedCategoryId is int sid && byId.TryGetValue(sid, out var selected))
+        {
+            var depth = DepthOf(selected);
+            if (depth == 0)
+            {
+                selectedRoot = selected.Id;
+            }
+            else if (depth == 1)
+            {
+                selectedBrand = selected.Id;
+                selectedRoot = selected.ParentId;
+            }
+            else
+            {
+                selectedSeries = selected.Id;
+                selectedBrand = selected.ParentId;
+                selectedRoot = selected.Parent?.ParentId;
+            }
+        }
+
+        ViewBag.Categories = assignable;
         ViewBag.SelectedCategoryId = selectedCategoryId;
+        ViewBag.CategoryTreeJson = System.Text.Json.JsonSerializer.Serialize(
+            roots,
+            new System.Text.Json.JsonSerializerOptions
+            {
+                PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
+            });
+        ViewBag.SelectedRootId = selectedRoot;
+        ViewBag.SelectedBrandId = selectedBrand;
+        ViewBag.SelectedSeriesId = selectedSeries;
     }
 }
+
+public class AdminCategoryOption
+{
+    public int Id { get; init; }
+    public string Name { get; init; } = "";
+    public string Path { get; init; } = "";
+    public int Depth { get; init; }
+}
+
+

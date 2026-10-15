@@ -376,6 +376,158 @@
         });
     };
 
+    const initializeCategoryBrandFilter = () => {
+        const form = document.querySelector("[data-filter-form]");
+        if (!form) return;
+
+        const categorySelect = form.querySelector("[data-category-filter]");
+        const brandSelect = form.querySelector("[data-brand-filter]");
+        const seriesSelect = form.querySelector("[data-series-filter]");
+        const brandWrap = form.querySelector("[data-brand-filter-wrap]");
+        const seriesWrap = form.querySelector("[data-series-filter-wrap]");
+        if (!categorySelect || !brandSelect || !brandWrap) return;
+
+        let brandsMap = {};
+        let seriesMap = {};
+        try {
+            brandsMap = JSON.parse(document.getElementById("sp-brands-map")?.textContent || "{}");
+            seriesMap = JSON.parse(document.getElementById("sp-series-map")?.textContent || "{}");
+        } catch {
+            brandsMap = {};
+            seriesMap = {};
+        }
+
+        const refreshFancy = (select) => {
+            select?.dispatchEvent(new Event("change", { bubbles: true }));
+        };
+
+        const fillSelect = (select, items, allLabel, previous) => {
+            select.innerHTML = "";
+            const allOption = document.createElement("option");
+            allOption.value = "";
+            allOption.textContent = allLabel;
+            select.appendChild(allOption);
+            items.forEach((item) => {
+                const option = document.createElement("option");
+                option.value = String(item.id);
+                option.textContent = item.name;
+                if (String(item.id) === previous) option.selected = true;
+                select.appendChild(option);
+            });
+            if (!items.some((item) => String(item.id) === previous)) {
+                select.value = "";
+            }
+        };
+
+        const syncSeriesField = () => {
+            if (!seriesSelect || !seriesWrap) return;
+            const brandId = brandSelect.value;
+            const series = brandId && seriesMap[brandId] ? seriesMap[brandId] : [];
+            fillSelect(seriesSelect, series, "All series", seriesSelect.value);
+            const show = series.length > 0;
+            seriesWrap.classList.toggle("is-hidden", !show);
+            form.classList.toggle("has-series", show);
+            refreshFancy(seriesSelect);
+        };
+
+        const syncBrandField = () => {
+            const rootId = categorySelect.value;
+            const brands = rootId && brandsMap[rootId] ? brandsMap[rootId] : [];
+            fillSelect(brandSelect, brands, "All brands", brandSelect.value);
+            const show = brands.length > 0;
+            brandWrap.classList.toggle("is-hidden", !show);
+            form.classList.toggle("has-brand", show);
+            refreshFancy(brandSelect);
+            syncSeriesField();
+        };
+
+        categorySelect.addEventListener("change", syncBrandField);
+        brandSelect.addEventListener("change", syncSeriesField);
+        syncBrandField();
+    };
+
+    const initializeMegaMenu = () => {
+        const mega = document.querySelector("[data-mega-menu]");
+        if (!mega) return;
+
+        const trigger = mega.querySelector("[data-mega-trigger]");
+        const panel = mega.querySelector("[data-mega-panel]");
+        if (!trigger || !panel) return;
+
+        const rootButtons = [...mega.querySelectorAll("[data-mega-root]")];
+        const brandGroups = [...mega.querySelectorAll("[data-mega-brand-group]")];
+        const leafGroups = [...mega.querySelectorAll("[data-mega-leaf-group]")];
+
+        const setOpen = (open) => {
+            mega.classList.toggle("is-open", open);
+            panel.hidden = !open;
+            trigger.setAttribute("aria-expanded", String(open));
+        };
+
+        const showRoot = (rootId) => {
+            rootButtons.forEach((btn) => btn.classList.toggle("is-active", btn.dataset.megaRoot === rootId));
+            brandGroups.forEach((group) => {
+                const active = group.dataset.megaBrandGroup === rootId;
+                group.hidden = !active;
+                group.classList.toggle("is-active", active);
+            });
+
+            const activeGroup = brandGroups.find((group) => group.dataset.megaBrandGroup === rootId);
+            const firstBrand = activeGroup?.querySelector("[data-mega-brand]");
+            if (firstBrand) showBrand(firstBrand.dataset.megaBrand);
+            else {
+                leafGroups.forEach((group) => {
+                    group.hidden = true;
+                    group.classList.remove("is-active");
+                });
+            }
+        };
+
+        const showBrand = (brandId) => {
+            mega.querySelectorAll("[data-mega-brand]").forEach((btn) => {
+                btn.classList.toggle("is-active", btn.dataset.megaBrand === brandId);
+            });
+            leafGroups.forEach((group) => {
+                const active = group.dataset.megaLeafGroup === brandId;
+                group.hidden = !active;
+                group.classList.toggle("is-active", active);
+            });
+        };
+
+        // Hover opens the mega menu; clicking Shop navigates via the link.
+        mega.addEventListener("mouseenter", () => {
+            if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+                setOpen(true);
+            }
+        });
+        mega.addEventListener("mouseleave", () => setOpen(false));
+
+        trigger.addEventListener("focus", () => setOpen(true));
+        panel.addEventListener("focusin", () => setOpen(true));
+
+        rootButtons.forEach((btn) => {
+            btn.addEventListener("mouseenter", () => showRoot(btn.dataset.megaRoot));
+            btn.addEventListener("focus", () => showRoot(btn.dataset.megaRoot));
+            btn.addEventListener("click", () => {
+                const href = btn.dataset.href;
+                if (href) window.location.href = href;
+            });
+        });
+
+        mega.querySelectorAll("[data-mega-brand]").forEach((btn) => {
+            btn.addEventListener("mouseenter", () => showBrand(btn.dataset.megaBrand));
+            btn.addEventListener("focus", () => showBrand(btn.dataset.megaBrand));
+            btn.addEventListener("click", () => {
+                const href = btn.dataset.href;
+                if (href) window.location.href = href;
+            });
+        });
+
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape") setOpen(false);
+        });
+    };
+
     const initializeFancySelects = () => {
         document.querySelectorAll("select[data-fancy-select], .sp-review-form select").forEach((select) => {
             if (select.dataset.fancyReady === "1") return;
@@ -587,6 +739,8 @@
         initializeAccountMenu();
         initializeWishlistToggle();
         initializeFancySelects();
+        initializeCategoryBrandFilter();
+        initializeMegaMenu();
         initializeProductCarousels();
         initializePasswordToggles();
         initializeServerToasts();
