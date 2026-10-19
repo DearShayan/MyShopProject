@@ -13,10 +13,12 @@ namespace ShopProject.Web.Areas.Admin.Controllers;
 public class OrdersController : Controller
 {
     private readonly ApplicationDbContext _context;
+    private readonly ILogger<OrdersController> _logger;
 
-    public OrdersController(ApplicationDbContext context)
+    public OrdersController(ApplicationDbContext context, ILogger<OrdersController> logger)
     {
         _context = context;
+        _logger = logger;
     }
 
     [HttpGet]
@@ -319,6 +321,7 @@ public class OrdersController : Controller
         if (order is null)
         {
             TempData["AdminError"] = "Order not found.";
+            _logger.LogWarning("Attempted to delete order {OrderId} but it was not found.", id);
             return RedirectToAction(nameof(Index));
         }
 
@@ -332,11 +335,16 @@ public class OrdersController : Controller
 
             await _context.SaveChangesAsync();
 
-            TempData["AdminSuccess"] = $"Order #{order.Id} has been deleted successfully.";
+            // Log the deletion for audit
+            _logger.LogInformation("Order {OrderId} deleted by admin {User}. Items removed: {ItemCount}.", order.Id, User?.Identity?.Name ?? "(unknown)", order.Items.Count);
+
+            // Use AdminError flash so it appears in red as a destructive confirmation per admin UX preference
+            TempData["AdminError"] = $"Order #{order.Id} has been deleted successfully.";
         }
         catch
         {
             TempData["AdminError"] = "Failed to delete the order. Please try again.";
+            _logger.LogError("Failed to delete order {OrderId}", id);
         }
 
         return RedirectToAction(nameof(Index));
