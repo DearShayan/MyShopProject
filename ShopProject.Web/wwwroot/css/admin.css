@@ -944,3 +944,87 @@ body.admin-lightbox-open { overflow: hidden; }
 .tree-depth-0 td:first-child strong{font-size:14px}
 .tree-depth-1 td:first-child{background:rgba(255,244,229,.35)}
 .tree-depth-2 td:first-child{background:rgba(231,248,239,.35)}
+
+/* Admin Flash Notifications */
+.admin-flash {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  border-radius: var(--a-radius);
+  box-shadow: var(--a-shadow-soft);
+  animation: slideInDown .3s ease;
+}
+
+@keyframes slideInDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.admin-flash span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  font-weight: 900;
+  font-size: 13px;
+}
+
+.admin-flash div {
+  flex: 1;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.admin-flash button {
+  flex-shrink: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font-size: 18px;
+  font-weight: 300;
+  padding: 0;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: .6;
+  transition: opacity .2s;
+}
+
+.admin-flash button:hover {
+  opacity: 1;
+}
+
+.admin-flash.success {
+  background: #eaf9f2;
+  color: #157347;
+  border: 1px solid rgba(21, 128, 61, .2);
+}
+
+.admin-flash.success span {
+  background: #d4f8e8;
+}
+
+.admin-flash.error {
+  background: #fce4e4;
+  color: #b91c1c;
+  border: 1px solid rgba(185, 28, 28, .2);
+}
+
+.admin-flash.error span {
+  background: #f5d5d5;
+}
+
