@@ -14,7 +14,10 @@
                 <strong>@(User.Identity?.Name ?? "Account")</strong>
             </div>
             <a asp-area="Identity" asp-page="/Account/Manage/Index">Profile</a>
-            <a asp-area="" asp-controller="Orders" asp-action="Index">Orders</a>
+            @if (!User.IsInRole("Admin"))
+            {
+                <a asp-area="" asp-controller="Orders" asp-action="Index">Orders</a>
+            }
             <a asp-area="" asp-controller="Wishlist" asp-action="Index">Wishlist</a>
             @if (User.IsInRole("Admin"))
             {
