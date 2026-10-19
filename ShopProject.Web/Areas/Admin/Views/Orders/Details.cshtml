@@ -22,24 +22,31 @@
         <span class="pay-pill @Model.PaymentStatus.ToLowerInvariant()">@Model.PaymentStatus</span>
         <strong>@Model.Total.ToString("C")</strong>
     </div>
-    <form asp-area="Admin" asp-controller="Orders" asp-action="UpdateStatus" method="post">
-        @Html.AntiForgeryToken()
-        <input type="hidden" name="id" value="@Model.Id" />
-        <select name="status" aria-label="Order status">
-            @foreach (var s in availableStatuses)
-            {
-                if (string.Equals(Model.Status, s, StringComparison.OrdinalIgnoreCase))
+    <div style="display: flex; gap: 12px; align-items: center;">
+        <form asp-area="Admin" asp-controller="Orders" asp-action="UpdateStatus" method="post" style="display: flex; gap: 8px; align-items: center;">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.Id" />
+            <select name="status" aria-label="Order status">
+                @foreach (var s in availableStatuses)
                 {
-                    <option value="@s" selected>@s</option>
+                    if (string.Equals(Model.Status, s, StringComparison.OrdinalIgnoreCase))
+                    {
+                        <option value="@s" selected>@s</option>
+                    }
+                    else
+                    {
+                        <option value="@s">@s</option>
+                    }
                 }
-                else
-                {
-                    <option value="@s">@s</option>
-                }
-            }
-        </select>
-        <button class="admin-btn primary" type="submit" @(availableStatuses.Length <= 1 ? "disabled" : null)>Update status</button>
-    </form>
+            </select>
+            <button class="admin-btn primary" type="submit" @(availableStatuses.Length <= 1 ? "disabled" : null)>Update status</button>
+        </form>
+        <form asp-area="Admin" asp-controller="Orders" asp-action="Delete" method="post" onsubmit="return confirm('Are you sure you want to delete this order? This action cannot be undone.');">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.Id" />
+            <button class="admin-btn danger" type="submit">Delete order</button>
+        </form>
+    </div>
 </div>
 
 <div class="admin-detail-grid">

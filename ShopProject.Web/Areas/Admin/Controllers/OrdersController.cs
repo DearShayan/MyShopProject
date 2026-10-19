@@ -308,6 +308,40 @@ public class OrdersController : Controller
             new { id });
     }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var order = await _context.Orders
+            .Include(o => o.Items)
+            .FirstOrDefaultAsync(o => o.Id == id);
+
+        if (order is null)
+        {
+            TempData["AdminError"] = "Order not found.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        try
+        {
+            // Remove order items first
+            _context.OrderItems.RemoveRange(order.Items);
+
+            // Remove the order
+            _context.Orders.Remove(order);
+
+            await _context.SaveChangesAsync();
+
+            TempData["AdminSuccess"] = $"Order #{order.Id} has been deleted successfully.";
+        }
+        catch
+        {
+            TempData["AdminError"] = "Failed to delete the order. Please try again.";
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+
     private static string CreateCodReference()
     {
         Span<byte> bytes = stackalloc byte[4];
