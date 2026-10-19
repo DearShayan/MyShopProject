@@ -22,11 +22,13 @@ public class LoginModel : PageModel
 {
     private readonly SignInManager<ApplicationUser> _signInManager;
     private readonly ILogger<LoginModel> _logger;
+    private readonly ShopProject.Web.Services.Recaptcha.IRecaptchaService _recaptcha;
 
-    public LoginModel(SignInManager<ApplicationUser> signInManager, ILogger<LoginModel> logger)
+    public LoginModel(SignInManager<ApplicationUser> signInManager, ILogger<LoginModel> logger, ShopProject.Web.Services.Recaptcha.IRecaptchaService recaptcha)
     {
         _signInManager = signInManager;
         _logger = logger;
+        _recaptcha = recaptcha;
     }
 
     /// <summary>
@@ -110,6 +112,12 @@ public class LoginModel : PageModel
 
         if (ModelState.IsValid)
         {
+            var token = Request.Form["g-recaptcha-response"].FirstOrDefault();
+            if (!await _recaptcha.VerifyAsync(token, HttpContext.Connection.RemoteIpAddress?.ToString()))
+            {
+                ModelState.AddModelError(string.Empty, "reCAPTCHA validation failed. Please try again.");
+                return Page();
+            }
             // This doesn't count login failures towards account lockout
             // To enable password failures to trigger account lockout, set lockoutOnFailure: true
             var result = await _signInManager.PasswordSignInAsync(Input.Email, Input.Password, Input.RememberMe, lockoutOnFailure: true);

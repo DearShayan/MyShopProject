@@ -1,5 +1,6 @@
 @page
 @model RegisterModel
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
     ViewData["Title"] = "Create account";
 }
@@ -56,6 +57,7 @@
 
                 <p class="sp-auth-hint">Use at least 6 characters with upper, lower, and a number.</p>
 
+                <div class="g-recaptcha" data-sitekey="@Configuration["Recaptcha:SiteKey"]"></div>
                 <button id="registerSubmit" type="submit" class="sp-btn sp-btn-accent sp-auth-submit">Create account</button>
                 <p class="sp-auth-switch">Already have an account? <a asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl">Sign in</a></p>
             </form>
@@ -65,4 +67,5 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="https://www.google.com/recaptcha/api.js" async defer></script>
 }

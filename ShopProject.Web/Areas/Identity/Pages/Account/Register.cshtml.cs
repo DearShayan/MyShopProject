@@ -30,13 +30,15 @@ public class RegisterModel : PageModel
     private readonly IUserEmailStore<ApplicationUser> _emailStore;
     private readonly ILogger<RegisterModel> _logger;
     private readonly IEmailSender _emailSender;
+    private readonly ShopProject.Web.Services.Recaptcha.IRecaptchaService _recaptcha;
 
     public RegisterModel(
         UserManager<ApplicationUser> userManager,
         IUserStore<ApplicationUser> userStore,
         SignInManager<ApplicationUser> signInManager,
         ILogger<RegisterModel> logger,
-        IEmailSender emailSender)
+        IEmailSender emailSender,
+        ShopProject.Web.Services.Recaptcha.IRecaptchaService recaptcha)
     {
         _userManager = userManager;
         _userStore = userStore;
@@ -44,6 +46,7 @@ public class RegisterModel : PageModel
         _signInManager = signInManager;
         _logger = logger;
         _emailSender = emailSender;
+        _recaptcha = recaptcha;
     }
 
     /// <summary>
@@ -113,6 +116,12 @@ public class RegisterModel : PageModel
         ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
         if (ModelState.IsValid)
         {
+            var token = Request.Form["g-recaptcha-response"].FirstOrDefault();
+            if (!await _recaptcha.VerifyAsync(token, HttpContext.Connection.RemoteIpAddress?.ToString()))
+            {
+                ModelState.AddModelError(string.Empty, "reCAPTCHA validation failed. Please try again.");
+                return Page();
+            }
             var user = CreateUser();
 
             await _userStore.SetUserNameAsync(user, Input.Email, CancellationToken.None);

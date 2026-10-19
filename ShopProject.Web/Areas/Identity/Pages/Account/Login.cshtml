@@ -1,5 +1,6 @@
 @page
 @model LoginModel
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
     ViewData["Title"] = "Sign in";
 }
@@ -46,6 +47,7 @@
                     <a asp-page="./ForgotPassword">Forgot password?</a>
                 </div>
 
+                <div class="g-recaptcha" data-sitekey="@Configuration["Recaptcha:SiteKey"]"></div>
                 <button id="login-submit" type="submit" class="sp-btn sp-btn-accent sp-auth-submit">Sign in</button>
                 <p class="sp-auth-switch">New here? <a asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl">Create an account</a></p>
             </form>
@@ -55,4 +57,5 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="https://www.google.com/recaptcha/api.js" async defer></script>
 }
