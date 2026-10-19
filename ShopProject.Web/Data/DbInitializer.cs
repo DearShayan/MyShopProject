@@ -689,20 +689,20 @@ public static class DbInitializer
 
         string Img(string key) => key switch
         {
-            "pc" => "https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=900&q=80&auto=format&fit=crop",
-            "pc2" => "https://images.unsplash.com/photo-1593640408182-31c70c8268f5?w=900&q=80&auto=format&fit=crop",
-            "laptop" => "https://images.unsplash.com/photo-1603302576837-37561b2e2302?w=900&q=80&auto=format&fit=crop",
-            "laptop2" => "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=900&q=80&auto=format&fit=crop",
-            "gpu" => "https://images.unsplash.com/photo-1591488320449-011701bb6704?w=900&q=80&auto=format&fit=crop",
-            "gpu2" => "https://images.unsplash.com/photo-1518770660439-4636190af475?w=900&q=80&auto=format&fit=crop",
-            "cpu" => "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?w=900&q=80&auto=format&fit=crop",
-            "cpu2" => "https://images.unsplash.com/photo-1555617981-dac3880eac6e?w=900&q=80&auto=format&fit=crop",
-            "ram" => "https://images.unsplash.com/photo-1562976540-1502c2145186?w=900&q=80&auto=format&fit=crop",
-            "ssd" => "https://images.unsplash.com/photo-1597872200969-2b65d196ce9a?w=900&q=80&auto=format&fit=crop",
-            "mb" => "https://images.unsplash.com/photo-1518770660439-4636190af475?w=900&q=80&auto=format&fit=crop",
-            "psu" => "https://images.unsplash.com/photo-1555617981-dac3880eac6e?w=900&q=80&auto=format&fit=crop",
-            "cool" => "https://images.unsplash.com/photo-1587202372634-32705e3bf49c?w=900&q=80&auto=format&fit=crop",
-            _ => "https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=900&q=80&auto=format&fit=crop"
+            "pc" => "https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=900&q=80&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8ZW58MHx8fHx8fA%3D%3D",
+            "pc2" => "https://images.unsplash.com/photo-1593640408182-31c70c8268f5?w=900&q=80&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8ZW58MHx8fHx8fA%3D%3D",
+            "laptop" => "https://images.unsplash.com/photo-1603302576837-37561b2e2302?w=900&q=80&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8ZW58MHx8fHx8fA%3D%3D",
+            "laptop2" => "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=900&q=80&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8ZW58MHx8fHx8fA%3D%3D",
+            "gpu" => "https://images.unsplash.com/photo-1591488320449-011701bb6704?w=900&q=80&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8ZW58MHx8fHx8fA%3D%3D",
+            "gpu2" => "https://images.unsplash.com/photo-1518770660439-4636190af475?w=900&q=80&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8ZW58MHx8fHx8fA%3D%3D",
+            "cpu" => "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?w=900&q=80&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8ZW58MHx8fHx8fA%3D%3D",
+            "cpu2" => "https://images.unsplash.com/photo-1555617981-dac3880eac6e?w=900&q=80&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8ZW58MHx8fHx8fA%3D%3D",
+            "ram" => "https://images.unsplash.com/photo-1562976540-1502c2145186?w=900&q=80&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8ZW58MHx8fHx8fA%3D%3D",
+            "ssd" => "https://images.unsplash.com/photo-1597872200969-2b65d196ce9a?w=900&q=80&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8ZW58MHx8fHx8fA%3D%3D",
+            "mb" => "https://images.unsplash.com/photo-1518770660439-4636190af475?w=900&q=80&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8ZW58MHx8fHx8fA%3D%3D",
+            "psu" => "https://images.unsplash.com/photo-1555617981-dac3880eac6e?w=900&q=80&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8ZW58MHx8fHx8fA%3D%3D",
+            "cool" => "https://images.unsplash.com/photo-1587202372634-32705e3bf49c?w=900&q=80&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8ZW58MHx8fHx8fA%3D%3D",
+            _ => "https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=900&q=80&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8ZW58MHx8fHx8fA%3D%3D"
         };
 
         var catalog = new List<(string Name, string Description, decimal Price, int Stock, int CategoryId, string ImageUrl)>();
