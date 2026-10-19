@@ -462,16 +462,16 @@ public static class CatalogModelSeeder
 
     private static string ImgForRoot(string rootName) => rootName.ToLowerInvariant() switch
     {
-        "gaming pcs" => "https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=900&q=80&auto=format&fit=crop",
-        "laptops" => "https://images.unsplash.com/photo-1603302576837-37561b2e2302?w=900&q=80&auto=format&fit=crop",
-        "gpu" => "https://images.unsplash.com/photo-1591488320449-011701bb6704?w=900&q=80&auto=format&fit=crop",
-        "cpu" => "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?w=900&q=80&auto=format&fit=crop",
-        "ram" => "https://images.unsplash.com/photo-1562976540-1502c2145186?w=900&q=80&auto=format&fit=crop",
-        "ssd" => "https://images.unsplash.com/photo-1597872200969-2b65d196ce9a?w=900&q=80&auto=format&fit=crop",
-        "motherboard" => "https://images.unsplash.com/photo-1518770660439-4636190af475?w=900&q=80&auto=format&fit=crop",
-        "power" => "https://images.unsplash.com/photo-1555617981-dac3880eac6e?w=900&q=80&auto=format&fit=crop",
-        "cooling" => "https://images.unsplash.com/photo-1587202372634-32705e3bf49c?w=900&q=80&auto=format&fit=crop",
-        _ => "https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=900&q=80&auto=format&fit=crop"
+        "gaming pcs" => "https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=900&q=80&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8ZW58MHx8fHx8fA%3D%3D",
+        "laptops" => "https://images.unsplash.com/photo-1603302576837-37561b2e2302?w=900&q=80&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8ZW58MHx8fHx8fA%3D%3D",
+        "gpu" => "https://images.unsplash.com/photo-1591488320449-011701bb6704?w=900&q=80&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8ZW58MHx8fHx8fA%3D%3D",
+        "cpu" => "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?w=900&q=80&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8ZW58MHx8fHx8fA%3D%3D",
+        "ram" => "https://images.unsplash.com/photo-1562976540-1502c2145186?w=900&q=80&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8ZW58MHx8fHx8fA%3D%3D",
+        "ssd" => "https://images.unsplash.com/photo-1597872200969-2b65d196ce9a?w=900&q=80&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8ZW58MHx8fHx8fA%3D%3D",
+        "motherboard" => "https://images.unsplash.com/photo-1518770660439-4636190af475?w=900&q=80&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8ZW58MHx8fHx8fA%3D%3D",
+        "power" => "https://images.unsplash.com/photo-1555617981-dac3880eac6e?w=900&q=80&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8ZW58MHx8fHx8fA%3D%3D",
+        "cooling" => "https://images.unsplash.com/photo-1587202372634-32705e3bf49c?w=900&q=80&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8ZW58MHx8fHx8fA%3D%3D",
+        _ => "https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=900&q=80&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8ZW58MHx8fHx8fA%3D%3D"
     };
 
     private static readonly Dictionary<string, (string Name, string Desc, decimal Price, int Stock)[]> ExplicitModels = new(StringComparer.OrdinalIgnoreCase)
