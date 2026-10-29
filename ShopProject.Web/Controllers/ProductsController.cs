@@ -24,8 +24,10 @@ public class ProductsController : Controller
         int? seriesId,
         string sort = "newest",
         decimal? minPrice = null,
-        decimal? maxPrice = null)
+        decimal? maxPrice = null,
+        int pageNumber = 1)
     {
+        const int pageSize = 12;
         search = search?.Trim();
         sort = sort?.Trim().ToLowerInvariant() switch
         {
@@ -186,7 +188,12 @@ public class ProductsController : Controller
             _ => query.OrderByDescending(p => p.CreatedAt)
         };
 
-        var products = await query.ToListAsync();
+        // Pagination
+        var totalItems = await query.CountAsync();
+        var products = await query
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
 
         var wishlistedIds = new HashSet<int>();
         var userId = _userManager.GetUserId(User);
@@ -201,7 +208,7 @@ public class ProductsController : Controller
             wishlistedIds = ids.ToHashSet();
         }
 
-        return View(new ProductListViewModel
+        var viewModel = new ProductListViewModel
         {
             Products = products,
             RootCategories = roots,
@@ -227,7 +234,16 @@ public class ProductsController : Controller
             Sort = sort,
             MinPrice = minPrice,
             MaxPrice = maxPrice
-        });
+        };
+
+        ViewBag.Pagination = new PaginationInfo
+        {
+            PageNumber = pageNumber,
+            PageSize = pageSize,
+            TotalItems = totalItems
+        };
+
+        return View(viewModel);
     }
 
     public async Task<IActionResult> Details(int? id)

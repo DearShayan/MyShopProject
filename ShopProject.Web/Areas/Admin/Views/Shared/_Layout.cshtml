@@ -10,6 +10,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0c1222" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="description" content="ShopProject Admin Panel - Manage products, categories, orders, and users." />
     <title>@ViewData["Title"] - ShopProject Admin</title>
     <link rel="icon" href="~/images/logo.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="~/fonts/fonts.css" asp-append-version="true" />
@@ -125,6 +127,7 @@
 </div>
 <script src="~/lib/jquery/dist/jquery.min.js"></script>
 <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/admin-modal.js" asp-append-version="true"></script>
 <script src="~/js/admin.js" asp-append-version="true"></script>
 @await RenderSectionAsync("Scripts", required: false)
 </body>

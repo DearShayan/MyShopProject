@@ -25,8 +25,10 @@ public class OrdersController : Controller
     public async Task<IActionResult> Index(
         string? search,
         string? status,
-        string? paymentStatus)
+        string? paymentStatus,
+        int pageNumber = 1)
     {
+        const int pageSize = 20;
         var query = _context.Orders
             .Include(o => o.Items)
             .AsNoTracking()
@@ -118,10 +120,20 @@ public class OrdersController : Controller
                 .Select(o => (decimal?)o.Total)
                 .SumAsync() ?? 0m;
 
-        // Final orders query
+        // Pagination
+        var totalItems = await query.CountAsync();
         var orders = await query
             .OrderByDescending(o => o.CreatedAt)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
             .ToListAsync();
+
+        ViewBag.Pagination = new PaginationInfo
+        {
+            PageNumber = pageNumber,
+            PageSize = pageSize,
+            TotalItems = totalItems
+        };
 
         return View(orders);
     }

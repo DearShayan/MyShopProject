@@ -107,7 +107,7 @@
                                     <div class="admin-product-thumb">
                                         @if (!string.IsNullOrWhiteSpace(p.ImageUrl))
                                         {
-                                            <img src="@p.ImageUrl" alt="" />
+                                            <img src="@p.ImageUrl" alt="" loading="lazy" />
                                         }
                                         else
                                         {
@@ -126,14 +126,58 @@
                             <td><span class="admin-status @(p.IsActive ? "active" : "inactive")">@(p.IsActive ? "Active" : "Inactive")</span></td>
                             <td class="right">
                                 <div class="row-actions">
-                                    <a asp-area="Admin" asp-controller="Products" asp-action="Edit" asp-route-id="@p.Id">Edit</a>
-                                    <a class="danger-link" asp-area="Admin" asp-controller="Products" asp-action="Delete" asp-route-id="@p.Id">Delete</a>
+                                    <a class="admin-action-btn admin-edit-btn" asp-area="Admin" asp-controller="Products" asp-action="Edit" asp-route-id="@p.Id" data-edit-modal>
+                                        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25Z"/><path d="M20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83Z"/></svg>
+                                        <span>Edit</span>
+                                    </a>
+                                    <a class="admin-action-btn admin-delete-btn" asp-area="Admin" asp-controller="Products" asp-action="Delete" asp-route-id="@p.Id" data-delete-modal>
+                                        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-9l-1 1H5v2h14V4z"/></svg>
+                                        <span>Delete</span>
+                                    </a>
                                 </div>
                             </td>
                         </tr>
                     }
                     </tbody>
                 </table>
+
+                <!-- Pagination -->
+                @{
+                    var pagination = ViewBag.Pagination as ShopProject.Web.Models.PaginationInfo;
+                    if (pagination?.TotalPages > 1)
+                    {
+                        var pageParam = string.IsNullOrWhiteSpace(search) ? "" : $"&search={Uri.EscapeDataString(search)}";
+                        pageParam += string.IsNullOrWhiteSpace(status) ? "" : $"&status={status}";
+                        pageParam += categoryId is null ? "" : $"&categoryId={categoryId}";
+                    }
+                }
+                @if (pagination?.TotalPages > 1)
+                {
+                    <div class="admin-pagination">
+                        <div class="admin-paging-info">
+                            Showing <strong>@pagination.StartItemNumber–@pagination.EndItemNumber</strong> of <strong>@pagination.TotalItems</strong>
+                        </div>
+                        <div class="admin-paging-controls">
+                            @if (pagination.HasPreviousPage)
+                            {
+                                <a class="admin-paging-btn" asp-area="Admin" asp-controller="Products" asp-action="Index" 
+                                   asp-route-pageNumber="@(pagination.PageNumber - 1)" asp-route-search="@search" 
+                                   asp-route-status="@status" asp-route-categoryId="@categoryId">← Prev</a>
+                            }
+
+                            <span class="admin-paging-current">
+                                Page <strong>@pagination.PageNumber</strong> of <strong>@pagination.TotalPages</strong>
+                            </span>
+
+                            @if (pagination.HasNextPage)
+                            {
+                                <a class="admin-paging-btn" asp-area="Admin" asp-controller="Products" asp-action="Index" 
+                                   asp-route-pageNumber="@(pagination.PageNumber + 1)" asp-route-search="@search" 
+                                   asp-route-status="@status" asp-route-categoryId="@categoryId">Next →</a>
+                            }
+                        </div>
+                    </div>
+                }
             </div>
         }
     </section>

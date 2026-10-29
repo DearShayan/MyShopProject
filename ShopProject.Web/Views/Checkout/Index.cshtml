@@ -92,7 +92,7 @@
                             <div class="sp-mini-order-img">
                                 @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
                                 {
-                                    <img src="@item.ImageUrl" alt="" />
+                                    <img src="@item.ImageUrl" alt="@item.ProductName" loading="lazy" />
                                 }
                                 else
                                 {

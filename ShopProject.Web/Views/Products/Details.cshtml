@@ -1,12 +1,65 @@
 @model ShopProject.Web.Models.ProductDetailsViewModel
 @using ShopProject.Web.Models
+@using System.Text.Json
 @{
     ViewData["Title"] = Model.Product.Name;
     var p = Model.Product;
     var initial = string.IsNullOrWhiteSpace(p.Name) ? "?" : p.Name[..1].ToUpperInvariant();
     var rounded = Math.Clamp((int)Math.Round(Model.AverageRating, MidpointRounding.AwayFromZero), 0, 5);
     ViewData["ShowQuickAdd"] = false;
+
+    // Generate Product Schema with proper JSON serialization
+    var productSchema = new
+    {
+        Context = "https://schema.org/",
+        Type = "Product",
+        Name = p.Name,
+        Description = p.Description,
+        Image = string.IsNullOrWhiteSpace(p.ImageUrl) 
+            ? $"{Context.Request.Scheme}://{Context.Request.Host}/images/placeholder.svg"
+            : $"{Context.Request.Scheme}://{Context.Request.Host}{p.ImageUrl}",
+        Brand = new
+        {
+            Type = "Brand",
+            Name = p.Category?.Parent?.Name ?? "ShopProject"
+        },
+        Offers = new
+        {
+            Type = "Offer",
+            Url = $"{Context.Request.Scheme}://{Context.Request.Host}/Products/Details/{p.Id}",
+            PriceCurrency = "USD",
+            Price = p.Price.ToString("F2"),
+            Availability = p.Stock > 0 ? "InStock" : "OutOfStock",
+            Seller = new
+            {
+                Type = "Organization",
+                Name = "ShopProject"
+            }
+        },
+        AggregateRating = Model.Reviews.Count() > 0 ? new
+        {
+            Type = "AggregateRating",
+            RatingValue = Model.AverageRating.ToString("F1"),
+            BestRating = "5",
+            WorstRating = "1",
+            RatingCount = Model.Reviews.Count()
+        } : null
+    };
+
+    // Convert property names to camelCase for JSON-LD
+    var schemaJson = System.Text.Json.JsonSerializer.Serialize(productSchema, 
+        new JsonSerializerOptions 
+        { 
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
+        });
 }
+
+<!-- Product Schema Markup -->
+<script type="application/ld+json">
+@Html.Raw(schemaJson)
+</script>
+
 <section class="sp-page">
     <div class="container">
         <div class="sp-breadcrumb">
@@ -41,7 +94,7 @@
                 @if (!string.IsNullOrWhiteSpace(p.ImageUrl))
                 {
                     <button type="button" class="sp-detail-image is-zoomable" data-image-preview="@p.ImageUrl" aria-label="Preview @p.Name">
-                        <img src="@p.ImageUrl" alt="@p.Name" />
+                        <img src="@p.ImageUrl" alt="@p.Name" loading="lazy" />
                         <span class="sp-detail-zoom-hint">Click to preview</span>
                     </button>
                 }

@@ -17,11 +17,55 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0c1222" />
     <meta name="description" content="ShopProject — gaming PCs, laptops, GPU, CPU, RAM, SSD, and build parts with live stock." />
+    <meta name="keywords" content="gaming PC, laptop, GPU, CPU, RAM, SSD, gaming gear, computer parts" />
+    <meta name="author" content="ShopProject" />
+    <meta name="language" content="English" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="@ViewData["Title"] · ShopProject" />
+    <meta property="og:description" content="ShopProject — gaming PCs, laptops, GPU, CPU, RAM, SSD, and build parts with live stock." />
+    <meta property="og:url" content="@Context.Request.Scheme://@Context.Request.Host@Context.Request.Path" />
+    <meta property="og:image" content="@Context.Request.Scheme://@Context.Request.Host/images/logo.svg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="@ViewData["Title"] · ShopProject" />
+    <meta name="twitter:description" content="ShopProject — gaming PCs, laptops, GPU, CPU, RAM, SSD, and build parts with live stock." />
+    <link rel="canonical" href="@Context.Request.Scheme://@Context.Request.Host@Context.Request.Path" />
+    @{
+        // Hide pagination pages from search engines
+        var queryString = Context.Request.QueryString.Value ?? "";
+        var hasPageParam = queryString.Contains("page=", StringComparison.OrdinalIgnoreCase) ||
+                          queryString.Contains("pageNumber=", StringComparison.OrdinalIgnoreCase) ||
+                          queryString.Contains("pageSize=", StringComparison.OrdinalIgnoreCase);
+    }
+    @if (hasPageParam)
+    {
+        <meta name="robots" content="noindex, nofollow" />
+    }
     <title>@ViewData["Title"] · ShopProject</title>
     <link rel="icon" href="~/images/logo.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="~/fonts/fonts.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+
+    <!-- Schema.org Organization Markup -->
+    <script type="application/ld+json">
+    {
+        "@@context": "https://schema.org",
+        "@@type": "Organization",
+        "name": "ShopProject",
+        "url": "@Context.Request.Scheme://@Context.Request.Host",
+        "logo": "@Context.Request.Scheme://@Context.Request.Host/images/logo.svg",
+        "description": "ShopProject — gaming PCs, laptops, GPU, CPU, RAM, SSD, and build parts with live stock.",
+        "contactPoint": {
+            "@@type": "ContactPoint",
+            "contactType": "Customer Service"
+        },
+        "sameAs": [
+            "https://www.facebook.com/ShopProject",
+            "https://www.twitter.com/ShopProject",
+            "https://www.youtube.com/ShopProject"
+        ]
+    }
+    </script>
 </head>
 <body>
     <div class="sp-promo">Free shipping over <strong>$100</strong> · Secure checkout · Gaming PCs &amp; gear in stock</div>
@@ -29,7 +73,7 @@
     <header class="sp-header" data-site-header>
         <div class="container sp-nav-shell">
             <a class="sp-brand" asp-area="" asp-controller="Home" asp-action="Index" aria-label="ShopProject home">
-                <img class="sp-brand-logo" src="~/images/logo.svg" asp-append-version="true" alt="" width="40" height="40" />
+                <img class="sp-brand-logo" src="~/images/logo.svg" asp-append-version="true" alt="ShopProject - Gaming PC and Parts Store" width="40" height="40" />
                 <span class="sp-brand-text"><strong>ShopProject</strong></span>
             </a>
 
