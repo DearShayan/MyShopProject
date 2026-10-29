@@ -33,8 +33,10 @@ public class ProductsController : Controller
         _environment = environment;
     }
 
-    public async Task<IActionResult> Index(string? search, string? status, int? categoryId)
+    public async Task<IActionResult> Index(string? search, string? status, int? categoryId, int pageNumber = 1)
     {
+        const int pageSize = 20;
+
         var query = _context.Products
             .Include(p => p.Category)!
                 .ThenInclude(c => c!.Parent)!
@@ -95,8 +97,15 @@ public class ProductsController : Controller
             query = query.Where(p => ids.Contains(p.CategoryId));
         }
 
+        // Get total count before pagination
+        var totalItems = await query.CountAsync();
+
+        // Apply pagination
+        pageNumber = Math.Max(1, pageNumber);
         var products = await query
             .OrderByDescending(p => p.CreatedAt)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
             .ToListAsync();
 
         ViewBag.Search = search;
@@ -121,6 +130,15 @@ public class ProductsController : Controller
 
         ViewBag.TotalStock =
             await _context.Products.SumAsync(p => p.Stock);
+
+        // Pagination info
+        var pagination = new PaginationInfo
+        {
+            PageNumber = pageNumber,
+            PageSize = pageSize,
+            TotalItems = totalItems
+        };
+        ViewBag.Pagination = pagination;
 
         return View(products);
     }

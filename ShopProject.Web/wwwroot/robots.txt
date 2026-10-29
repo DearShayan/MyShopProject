@@ -1,0 +1,19 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+
+# Hide paging parameters from search engines
+Disallow: /*?*page=
+Disallow: /*?*pageNumber=
+Disallow: /*?*p=
+Disallow: /*?pageSize=
+
+# Allow static assets
+Allow: /css/
+Allow: /js/
+Allow: /images/
+Allow: /lib/
+Allow: /fonts/
+
+# Sitemap
+Sitemap: /sitemap.xml

@@ -17,8 +17,10 @@ public class CategoriesController : Controller
         _context = context;
     }
 
-    public async Task<IActionResult> Index(string? search, string? status, string? level, int? parentId)
+    public async Task<IActionResult> Index(string? search, string? status, string? level, int? parentId, int pageNumber = 1)
     {
+        const int pageSize = 20;
+
         search = search?.Trim();
         status = status?.ToLowerInvariant();
         level = level?.ToLowerInvariant();
@@ -79,7 +81,13 @@ public class CategoriesController : Controller
         if (parentId is int pidFilter)
             query = query.Where(c => c.ParentId == pidFilter || c.Id == pidFilter);
 
-        var list = query
+        // Get total count before pagination
+        var filteredList = query.ToList();
+        var totalItems = filteredList.Count;
+
+        // Apply pagination
+        pageNumber = Math.Max(1, pageNumber);
+        var list = filteredList
             .Select(c => new AdminCategoryRow
             {
                 Category = c,
@@ -97,6 +105,8 @@ public class CategoriesController : Controller
             .OrderBy(r => r.Path, StringComparer.OrdinalIgnoreCase)
             .ThenBy(r => r.Depth)
             .ThenBy(r => r.Category.Name, StringComparer.OrdinalIgnoreCase)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
             .ToList();
 
         ViewBag.Search = search;
@@ -113,6 +123,15 @@ public class CategoriesController : Controller
             .OrderBy(c => PathOf(c), StringComparer.OrdinalIgnoreCase)
             .Select(c => new { c.Id, Path = PathOf(c), Level = DepthOf(c) == 0 ? "Category" : "Brand" })
             .ToList();
+
+        // Pagination info
+        var pagination = new PaginationInfo
+        {
+            PageNumber = pageNumber,
+            PageSize = pageSize,
+            TotalItems = totalItems
+        };
+        ViewBag.Pagination = pagination;
 
         return View(list);
     }
