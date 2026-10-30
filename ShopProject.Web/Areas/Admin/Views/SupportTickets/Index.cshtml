@@ -1,0 +1,53 @@
+@model ShopProject.Web.Models.AdminSupportTicketsViewModel
+@{ ViewData["Title"] = "Support inbox"; ViewData["InboxModel"] = Model; }
+<div class="admin-page support-page">
+    <header class="support-page-head"><div><span class="adash-kicker">CUSTOMER CARE</span><h2>Support inbox</h2><p>Keep every customer conversation moving.</p></div><span class="support-inbox-total"><strong data-inbox-total>@Model.Pagination.TotalItems</strong> tickets</span></header>
+    <div class="support-workspace" data-support-inbox data-feed-url="@ViewBag.InboxFeedUrl" data-ticket-url="@Url.Action("Index")" data-hub-url="/hubs/support" data-page-number="@Model.Pagination.PageNumber" data-total-pages="@Model.Pagination.TotalPages" data-active-ticket="@(Model.SelectedTicket?.Id ?? 0)">
+        <aside class="support-inbox-panel">
+            <div class="support-inbox-title"><div><h3>Tickets</h3><span>Unread first · <span data-inbox-subtotal>@Model.Pagination.TotalItems</span> total</span></div><span class="support-live" data-inbox-connection role="status"><i></i> Live</span></div>
+            <form method="get" class="support-inbox-filters" role="search">
+                @if (Model.SelectedTicket is not null) { <input type="hidden" name="ticketId" value="@Model.SelectedTicket.Id" /> }
+                <label class="support-search"><span aria-hidden="true">⌕</span><input name="search" value="@Model.Search" placeholder="Search tickets" aria-label="Search ticket number, subject, or customer" /></label>
+                <div class="support-filter-row">
+                    <select name="status" aria-label="Filter by status"><option value="">All statuses</option>@foreach (string item in ViewBag.Statuses) { if (Model.Status == item) { <option selected value="@item">@(item == "Resolved" ? "Closed" : item)</option> } else { <option value="@item">@(item == "Resolved" ? "Closed" : item)</option> } }</select>
+                    <select name="priority" aria-label="Filter by priority"><option value="">All priorities</option>@foreach (string item in ViewBag.Priorities) { if (Model.Priority == item) { <option selected value="@item">@item</option> } else { <option value="@item">@item</option> } }</select>
+                </div>
+                <select name="category" aria-label="Filter by category"><option value="">All categories</option>@foreach (string item in ViewBag.Categories) { if (Model.Category == item) { <option selected value="@item">@item</option> } else { <option value="@item">@item</option> } }</select>
+                <div class="support-filter-row"><select name="sort" aria-label="Sort ticket inbox"><option value="updated" selected="@(Model.Sort == "updated")">Latest activity</option><option value="oldest" selected="@(Model.Sort == "oldest")">Oldest activity</option><option value="priority" selected="@(Model.Sort == "priority")">High priority first</option></select><label class="support-unread-filter"><input type="checkbox" name="unreadOnly" value="true" checked="@Model.UnreadOnly" /> Unread only</label></div>
+                <button class="support-filter-submit" type="submit">Apply filters</button>
+            </form>
+            <nav class="support-ticket-list" data-ticket-list aria-label="Support tickets">
+                @foreach (var ticket in Model.Tickets) {
+                    <a class="support-ticket-row @(ticket.Id == Model.SelectedTicket?.Id ? "is-selected" : "")" data-ticket-id="@ticket.Id" asp-action="Index" asp-route-ticketId="@ticket.Id" asp-route-search="@Model.Search" asp-route-status="@Model.Status" asp-route-category="@Model.Category" asp-route-priority="@Model.Priority" asp-route-sort="@Model.Sort" asp-route-unreadOnly="@Model.UnreadOnly" asp-route-pageNumber="@Model.Pagination.PageNumber">
+                        <span class="support-ticket-avatar">@(string.IsNullOrWhiteSpace(ticket.CustomerName) ? "CU" : ticket.CustomerName[..Math.Min(2, ticket.CustomerName.Length)].ToUpperInvariant())</span>
+                        <span class="support-ticket-copy"><span class="support-ticket-row-top"><strong>@ticket.Subject</strong><time>@ticket.UpdatedAt.ToLocalTime().ToString("dd MMM, HH:mm")</time></span><span class="support-ticket-row-meta"><span>@ticket.TicketNumber · @(ticket.CustomerName ?? ticket.CustomerEmail ?? "Customer")</span><span class="support-row-priority @ticket.Priority.ToLowerInvariant()">@ticket.Priority</span><span class="support-row-status @ticket.Status.ToLowerInvariant().Replace(' ', '-')">@(ticket.Status == "Resolved" ? "Closed" : ticket.Status)</span></span><span class="support-ticket-preview">@ticket.LatestMessagePreview</span></span>
+                        @if (ticket.UnreadCount > 0) { <span class="support-unread-badge" aria-label="@ticket.UnreadCount unread customer messages">@ticket.UnreadCount</span> }
+                    </a>
+                }
+                @if (Model.Tickets.Count == 0) { <div class="support-inbox-empty"><span aria-hidden="true">✓</span><strong>No matching tickets</strong><p>Try another search or filter.</p></div> }
+            </nav>
+            @if (Model.Pagination.TotalPages > 1) { <div class="support-inbox-pages"><span>Page @Model.Pagination.PageNumber / @Model.Pagination.TotalPages</span><div>@if (Model.Pagination.HasPreviousPage) { <a asp-route-search="@Model.Search" asp-route-status="@Model.Status" asp-route-category="@Model.Category" asp-route-priority="@Model.Priority" asp-route-sort="@Model.Sort" asp-route-unreadOnly="@Model.UnreadOnly" asp-route-pageNumber="@(Model.Pagination.PageNumber - 1)">‹ Newer</a> }@if (Model.Pagination.HasNextPage) { <a asp-route-search="@Model.Search" asp-route-status="@Model.Status" asp-route-category="@Model.Category" asp-route-priority="@Model.Priority" asp-route-sort="@Model.Sort" asp-route-unreadOnly="@Model.UnreadOnly" asp-route-pageNumber="@(Model.Pagination.PageNumber + 1)">Older ›</a> }</div></div> }
+        </aside>
+        <main class="support-center-panel" data-center-panel>
+            @if (Model.SelectedTicket is not null) { <partial name="_Conversation" model="Model.SelectedTicket" /> }
+            else { <div class="support-select-empty"><span>SP</span><strong>Select a conversation</strong><p>Choose a ticket from your inbox to read and reply.</p></div> }
+        </main>
+        <aside class="support-details-panel" data-details-panel>
+            @if (Model.SelectedTicket is not null) {
+                var t = Model.SelectedTicket;
+                <div class="support-details-heading"><span class="adash-kicker">TICKET DETAILS</span><button type="button" class="support-details-toggle" aria-expanded="true" aria-controls="supportDetailsBody">Details</button></div>
+                <div id="supportDetailsBody" class="support-details-body">
+                    <div class="support-customer-card"><span class="support-customer-avatar">CU</span><div><strong>@(t.CustomerName ?? "Customer")</strong><a href="mailto:@t.CustomerEmail">@t.CustomerEmail</a></div></div>
+                    <dl class="support-ticket-facts"><dt>Ticket number</dt><dd>@t.TicketNumber</dd><dt>Subject</dt><dd>@t.Subject</dd><dt>Category</dt><dd>@t.Category</dd><dt>Created</dt><dd>@t.CreatedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</dd><dt>Latest activity</dt><dd><time data-ticket-updated>@t.UpdatedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</time></dd></dl>
+                    <form asp-action="Update" method="post" class="support-status-form">@Html.AntiForgeryToken()<input type="hidden" name="ticketId" value="@t.Id" /><input type="hidden" name="search" value="@Model.Search" /><input type="hidden" name="returnStatus" value="@Model.Status" /><input type="hidden" name="category" value="@Model.Category" /><input type="hidden" name="returnPriority" value="@Model.Priority" /><input type="hidden" name="sort" value="@Model.Sort" /><input type="hidden" name="unreadOnly" value="@Model.UnreadOnly" /><input type="hidden" name="pageNumber" value="@Model.Pagination.PageNumber" />
+                        <label>Status<select name="status">@foreach (string item in ViewBag.Statuses) { if (t.Status == item) { <option selected value="@item">@(item == "Resolved" ? "Closed" : item)</option> } else { <option value="@item">@(item == "Resolved" ? "Closed" : item)</option> } }</select></label>
+                        <label>Priority<select name="priority">@foreach (string item in ViewBag.Priorities) { if (t.Priority == item) { <option selected value="@item">@item</option> } else { <option value="@item">@item</option> } }</select></label>
+                        <button type="submit" class="admin-btn primary">Save changes</button>
+                    </form>
+                </div>
+            } else { <div class="support-details-placeholder"><span class="adash-kicker">TICKET DETAILS</span><p>Ticket and customer information will appear here.</p></div> }
+        </aside>
+    </div>
+</div>
+<dialog class="chat-lightbox" data-lightbox-dialog aria-label="Image preview"><button type="button" data-lightbox-close aria-label="Close image">×</button><img alt="Ticket attachment preview" /><div class="chat-lightbox-nav"><button type="button" data-lightbox-prev aria-label="Previous image">‹</button><span data-lightbox-count></span><button type="button" data-lightbox-next aria-label="Next image">›</button></div></dialog>
+@section Scripts { <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js" crossorigin="anonymous"></script><script src="~/js/support-inbox.js" asp-append-version="true"></script>@if (Model.SelectedTicket is not null) { <script src="~/js/support-chat.js" asp-append-version="true"></script> } }

@@ -28,6 +28,7 @@ public class ProductsController : Controller
         int pageNumber = 1)
     {
         const int pageSize = 12;
+        pageNumber = Math.Max(1, pageNumber);
         search = search?.Trim();
         sort = sort?.Trim().ToLowerInvariant() switch
         {
@@ -182,14 +183,15 @@ public class ProductsController : Controller
 
         query = sort switch
         {
-            "price-asc" => query.OrderBy(p => p.Price),
-            "price-desc" => query.OrderByDescending(p => p.Price),
-            "name" => query.OrderBy(p => p.Name),
-            _ => query.OrderByDescending(p => p.CreatedAt)
+            "price-asc" => query.OrderBy(p => p.Price).ThenBy(p => p.Id),
+            "price-desc" => query.OrderByDescending(p => p.Price).ThenBy(p => p.Id),
+            "name" => query.OrderBy(p => p.Name).ThenBy(p => p.Id),
+            _ => query.OrderByDescending(p => p.CreatedAt).ThenByDescending(p => p.Id)
         };
 
         // Pagination
         var totalItems = await query.CountAsync();
+        pageNumber = Math.Min(pageNumber, Math.Max(1, (int)Math.Ceiling(totalItems / (double)pageSize)));
         var products = await query
             .Skip((pageNumber - 1) * pageSize)
             .Take(pageSize)

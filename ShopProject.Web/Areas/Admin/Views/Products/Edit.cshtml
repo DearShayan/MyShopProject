@@ -25,6 +25,10 @@
           data-selected-series="@selectedSeries">
         @Html.AntiForgeryToken()
         <input type="hidden" asp-for="Id" />
+        <input type="hidden" name="returnSearch" value="@ViewBag.ReturnSearch" />
+        <input type="hidden" name="returnStatus" value="@ViewBag.ReturnStatus" />
+        <input type="hidden" name="returnCategoryId" value="@ViewBag.ReturnCategoryId" />
+        <input type="hidden" name="returnPageNumber" value="@ViewBag.ReturnPageNumber" />
         <div asp-validation-summary="ModelOnly" class="admin-validation"></div>
 
         <section class="admin-form-card">
@@ -150,8 +154,3 @@
         </div>
     </form>
 </div>
-@section Scripts {
-    <partial name="_ValidationScriptsPartial" />
-    <script src="~/js/admin-products.js" asp-append-version="true"></script>
-    <script src="~/js/admin-category-cascade.js" asp-append-version="true"></script>
-}

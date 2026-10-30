@@ -44,7 +44,7 @@
                             <a class="sp-cart-media" asp-controller="Products" asp-action="Details" asp-route-id="@item.ProductId">
                                 @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
                                 {
-                                    <img src="@item.ImageUrl" alt="@item.ProductName" loading="lazy" />
+                                    <img src="@item.ImageUrl" alt="@item.ProductName" loading="lazy" width="120" height="90" data-hide-on-error />
                                 }
                                 else
                                 {

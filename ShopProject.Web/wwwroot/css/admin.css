@@ -1044,6 +1044,8 @@ body.admin-lightbox-open { overflow: hidden; }
   background: transparent;
 }
 
+.admin-action-btn:focus-visible { outline: 3px solid rgba(228, 87, 46, .35); outline-offset: 2px; }
+
 .admin-action-btn svg {
   flex-shrink: 0;
 }
@@ -1094,10 +1096,13 @@ body.admin-lightbox-open { overflow: hidden; }
   background: #fff;
   border-radius: var(--a-radius);
   box-shadow: 0 20px 50px rgba(0, 0, 0, .15);
-  width: 80%;
-  max-width: 900px;
+  width: 80vw;
+  max-width: 1200px;
+  min-width: min(320px, 100%);
   max-height: 90vh;
-  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   animation: modalSlideIn .3s ease;
 }
 
@@ -1149,7 +1154,26 @@ body.admin-lightbox-open { overflow: hidden; }
 
 .admin-modal-body {
   padding: 24px;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
 }
+
+.admin-modal-status {
+  padding: 12px 24px;
+  color: #8f3333;
+  background: #fff1f1;
+  border-bottom: 1px solid #f1d6d6;
+  font-size: 12px;
+}
+
+.admin-modal-status[hidden] { display: none; }
+.admin-modal-status.is-loading { color: #475569; background: #f8fafc; border-color: var(--a-border); }
+.admin-modal-warning { margin: 14px 0; color: #667085; line-height: 1.6; }
+.admin-modal-record { display: block; margin-top: 18px; font-size: 16px; overflow-wrap: anywhere; }
+.admin-modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+.admin-modal :focus-visible { outline: 3px solid rgba(228, 87, 46, .38); outline-offset: 2px; }
+body.admin-modal-open { overflow: hidden; }
 
 .admin-modal-footer {
   display: flex;
@@ -1165,7 +1189,8 @@ body.admin-lightbox-open { overflow: hidden; }
 /* Responsive Modal */
 @media (max-width: 768px) {
   .admin-modal {
-    width: 95%;
+    width: 95vw;
+    min-width: 0;
     max-height: 95vh;
   }
 
@@ -1176,6 +1201,10 @@ body.admin-lightbox-open { overflow: hidden; }
   .admin-modal-header {
     padding: 16px;
   }
+
+  .admin-modal-status { padding: 12px 16px; }
+  .admin-modal-actions { flex-direction: column-reverse; }
+  .admin-modal-actions .admin-btn { width: 100%; }
 
   /* Pagination Styles */
   .admin-pagination {
@@ -1236,3 +1265,5 @@ body.admin-lightbox-open { overflow: hidden; }
   }
 }
 
+.admin-support-meta{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:16px}.admin-support-meta h3{margin:5px 0;font-size:16px}.admin-support-meta p{margin:0;color:var(--a-muted);font-size:11px}.admin-support-update{display:flex;align-items:end;gap:9px}.admin-support-update label{display:grid;gap:5px;color:var(--a-muted);font-size:10px;font-weight:700}.admin-support-update select{min-width:145px;border:1px solid var(--a-border);border-radius:var(--a-btn-radius);padding:9px;background:#fff;color:var(--a-ink);font-size:11px}.admin-support-thread{display:grid;gap:11px;margin-bottom:15px}.admin-support-message{background:#fff;border:1px solid var(--a-border);border-radius:var(--a-radius);padding:17px 19px}.admin-support-message.staff{border-left:3px solid var(--a-primary)}.admin-support-message header{display:flex;justify-content:space-between;gap:15px;font-size:11px}.admin-support-message time{color:var(--a-muted)}.admin-support-message p{margin:12px 0 0;color:var(--a-ink);font-size:12px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}.admin-support-reply{display:grid;gap:10px}.admin-support-reply label{font-size:12px;font-weight:800}.admin-support-reply textarea{width:100%;resize:vertical;border:1px solid var(--a-border);border-radius:var(--a-btn-radius);padding:11px;font-size:12px}.admin-support-reply button{justify-self:end}.support-priority.high{background:#fff0e8;color:#a83a14}.support-status.in-progress{background:#fff2d9;color:#8a5700}.support-status.waiting-for-customer{background:#e9f1ff;color:#285aa6}.support-status.resolved{background:#e7f6ed;color:#207346}@media(max-width:720px){.admin-support-meta{align-items:stretch;flex-direction:column}.admin-support-update{align-items:stretch;flex-direction:column}.admin-support-update select{width:100%}.admin-support-update .admin-btn,.admin-support-reply .admin-btn{width:100%}.admin-support-message header{align-items:flex-start;flex-direction:column;gap:4px}}
+.admin-ticket-layout{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:18px;align-items:start}.admin-ticket-layout .admin-panel{margin:0}.admin-ticket-side{display:grid;gap:16px}.admin-ticket-side .admin-support-update{align-items:stretch;flex-direction:column}.admin-ticket-side .admin-support-update select{width:100%}.admin-ticket-side dl{margin:0;border-top:1px solid var(--a-border);padding-top:12px;font-size:11px}.admin-ticket-side dt{color:var(--a-muted);margin-top:10px}.admin-ticket-side dd{font-weight:700;overflow-wrap:anywhere}.admin-page .chat-shell{--chat-accent:var(--a-primary)}.admin-page .chat-thread{height:min(63vh,680px)}.admin-page .chat-message.from-staff .chat-bubble{background:#f2f5ff;border-color:#e2e8fb}.admin-page .chat-message.from-customer .chat-bubble{background:#fff;border-color:#e6e9ef}.admin-page .chat-closed{border-radius:10px}@media(max-width:900px){.admin-ticket-layout{grid-template-columns:1fr}.admin-ticket-side{grid-row:1}.admin-page .chat-thread{height:58vh}}@media(max-width:560px){.admin-page .chat-message{max-width:94%}.admin-page .chat-composer-footer{align-items:center}}

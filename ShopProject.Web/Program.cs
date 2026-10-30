@@ -7,6 +7,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 var mvcBuilder = builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages();
+builder.Services.AddSignalR();
+builder.Services.AddScoped<ShopProject.Web.Services.SupportTicketReadService>();
 if (builder.Environment.IsDevelopment())
 {
     mvcBuilder.AddRazorRuntimeCompilation();
@@ -29,7 +31,7 @@ builder.Services.AddSession(options =>
     options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
     options.Cookie.SameSite = SameSiteMode.Lax;
 });
-  
+
 builder.Services
     .AddDefaultIdentity<ApplicationUser>(options =>
     {
@@ -81,7 +83,7 @@ app.Use(async (context, next) =>
     context.Response.Headers["X-Frame-Options"] = "DENY";
     context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
     context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
-    context.Response.Headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self' https: data: blob:; style-src 'self'; script-src 'self' https://www.google.com https://www.gstatic.com; frame-src https://www.google.com https://www.gstatic.com; font-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+    context.Response.Headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self' https: data: blob:; style-src 'self'; script-src 'self' https://www.google.com https://www.gstatic.com https://cdnjs.cloudflare.com; connect-src 'self' ws: wss:; frame-src https://www.google.com https://www.gstatic.com; font-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
     await next();
 });
 
@@ -101,6 +103,7 @@ app.MapGet("/health", async (ApplicationDbContext db) =>
 });
 
 app.MapRazorPages();
+app.MapHub<ShopProject.Web.Hubs.SupportTicketHub>("/hubs/support");
 app.MapStaticAssets();
 app.MapControllerRoute(
     name: "areas",
@@ -125,4 +128,3 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.Run();
-  

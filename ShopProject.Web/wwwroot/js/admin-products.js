@@ -1,4 +1,4 @@
-document.addEventListener("DOMContentLoaded", () => {
+const initializeAdminProductEditor = () => {
     const input = document.getElementById("ImageFile");
     const preview = document.getElementById("imagePreview");
     const previewImage = document.getElementById("imagePreviewImage");
@@ -150,4 +150,8 @@ document.addEventListener("DOMContentLoaded", () => {
             reader.readAsDataURL(file);
         }
     });
-});
+};
+
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initializeAdminProductEditor);
+else initializeAdminProductEditor();
+document.addEventListener("admin:modal-content-loaded", initializeAdminProductEditor);

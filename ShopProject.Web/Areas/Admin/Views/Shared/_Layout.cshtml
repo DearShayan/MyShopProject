@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="~/fonts/fonts.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/support-chat.css" asp-append-version="true" />
 </head>
 <body>
 <div class="admin-shell" id="adminShell">
@@ -69,6 +70,10 @@
                     <svg viewBox="0 0 24 24" fill="none"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8 6.8 19.6l1-5.8-4.3-4.1 5.9-.9L12 3.5Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></svg>
                 </span>
                 <span class="admin-nav-txt">Reviews</span>
+            </a>
+            <a asp-area="Admin" asp-controller="SupportTickets" asp-action="Index" class="@(Active("SupportTickets") ? "active" : null)" title="Support tickets">
+                <span class="admin-nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5h-6l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5v-8Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="M8 8h8M8 11h5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></span>
+                <span class="admin-nav-txt">Support tickets</span>
             </a>
         </nav>
         <div class="admin-sidebar-bottom">
@@ -126,7 +131,10 @@
     </main>
 </div>
 <script src="~/lib/jquery/dist/jquery.min.js"></script>
+<partial name="_ValidationScriptsPartial" />
 <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/admin-products.js" asp-append-version="true"></script>
+<script src="~/js/admin-category-cascade.js" asp-append-version="true"></script>
 <script src="~/js/admin-modal.js" asp-append-version="true"></script>
 <script src="~/js/admin.js" asp-append-version="true"></script>
 @await RenderSectionAsync("Scripts", required: false)

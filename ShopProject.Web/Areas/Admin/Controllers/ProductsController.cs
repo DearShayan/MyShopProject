@@ -102,6 +102,7 @@ public class ProductsController : Controller
 
         // Apply pagination
         pageNumber = Math.Max(1, pageNumber);
+        pageNumber = Math.Min(pageNumber, Math.Max(1, (int)Math.Ceiling(totalItems / 20d)));
         var products = await query
             .OrderByDescending(p => p.CreatedAt)
             .Skip((pageNumber - 1) * pageSize)
@@ -223,7 +224,7 @@ public class ProductsController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Edit(int? id)
+    public async Task<IActionResult> Edit(int? id, string? search, string? status, int? categoryId, int pageNumber = 1)
     {
         if (id is null)
             return NotFound();
@@ -234,6 +235,10 @@ public class ProductsController : Controller
             return NotFound();
 
         await LoadCategories(product.CategoryId);
+        ViewBag.ReturnSearch = search;
+        ViewBag.ReturnStatus = status;
+        ViewBag.ReturnCategoryId = categoryId;
+        ViewBag.ReturnPageNumber = pageNumber;
 
         return View(product);
     }
@@ -246,7 +251,11 @@ public class ProductsController : Controller
         int id,
         [Bind("Id,Name,Description,Price,ImageUrl,Stock,IsActive,CategoryId")] Product product,
         IFormFile? imageFile,
-        bool removeImage = false)
+        bool removeImage = false,
+        string? returnSearch = null,
+        string? returnStatus = null,
+        int? returnCategoryId = null,
+        int returnPageNumber = 1)
     {
         if (id != product.Id)
             return BadRequest();
@@ -284,6 +293,10 @@ public class ProductsController : Controller
         if (!ModelState.IsValid)
         {
             await LoadCategories(product.CategoryId);
+            ViewBag.ReturnSearch = returnSearch;
+            ViewBag.ReturnStatus = returnStatus;
+            ViewBag.ReturnCategoryId = returnCategoryId;
+            ViewBag.ReturnPageNumber = returnPageNumber;
             return View(product);
         }
 
@@ -334,7 +347,7 @@ public class ProductsController : Controller
 
         TempData["AdminSuccess"] = "Product updated successfully.";
 
-        return RedirectToAction(nameof(Index));
+        return RedirectToAction(nameof(Index), new { search = returnSearch, status = returnStatus, categoryId = returnCategoryId, pageNumber = returnPageNumber });
     }
 
     [HttpGet]
@@ -361,7 +374,7 @@ public class ProductsController : Controller
 
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteConfirmed(int id)
+    public async Task<IActionResult> DeleteConfirmed(int id, string? returnSearch, string? returnStatus, int? returnCategoryId, int returnPageNumber = 1)
     {
         var product = await _context.Products.FindAsync(id);
 
@@ -376,7 +389,7 @@ public class ProductsController : Controller
             TempData["AdminError"] =
                 "This product cannot be deleted because it exists in order history. Deactivate it instead.";
 
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(Index), new { search = returnSearch, status = returnStatus, categoryId = returnCategoryId, pageNumber = returnPageNumber });
         }
 
         var imageUrl = product.ImageUrl;
@@ -388,7 +401,7 @@ public class ProductsController : Controller
 
         TempData["AdminSuccess"] = "Product deleted successfully.";
 
-        return RedirectToAction(nameof(Index));
+        return RedirectToAction(nameof(Index), new { search = returnSearch, status = returnStatus, categoryId = returnCategoryId, pageNumber = returnPageNumber });
     }
 
     private void ValidateImageUrl(string? imageUrl)

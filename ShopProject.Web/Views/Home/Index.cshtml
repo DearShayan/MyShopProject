@@ -1,6 +1,9 @@
 @model ShopProject.Web.Models.HomeViewModel
 @{
-    ViewData["Title"] = "Home";
+    ViewData["Title"] = "Gaming PCs, Laptops & Computer Parts | ShopProject";
+    ViewData["MetaDescription"] = "Shop gaming PCs, laptops, graphics cards, processors, memory, storage, and computer components at ShopProject.";
+    ViewData["CanonicalPath"] = "/";
+    ViewData["OgImage"] = Model.FeaturedProducts.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p.ImageUrl))?.ImageUrl ?? "/images/hero.jpg";
     ViewData["ShowQuickAdd"] = true;
 }
 
@@ -43,7 +46,7 @@
                                 <span class="sp-hero-spot-media">
                                     @if (!string.IsNullOrWhiteSpace(p.ImageUrl))
                                     {
-                                        <img src="@p.ImageUrl" alt="" loading="lazy" />
+                                        <img src="@p.ImageUrl" alt="@p.Name" loading="eager" fetchpriority="high" width="120" height="90" data-hide-on-error />
                                     }
                                 </span>
                                 <span class="sp-hero-spot-body">
@@ -68,7 +71,7 @@
                         <span class="sp-hero-shop-thumb">
                             @if (!string.IsNullOrWhiteSpace(c.ImageUrl))
                             {
-                                <img src="@c.ImageUrl" alt="" loading="lazy" />
+                                <img src="@c.ImageUrl" alt="@c.Name" loading="lazy" width="64" height="64" data-hide-on-error />
                             }
                         </span>
                         <span>
@@ -171,7 +174,7 @@
                         <span class="sp-cat-media">
                             @if (!string.IsNullOrWhiteSpace(c.ImageUrl))
                             {
-                                <img src="@c.ImageUrl" alt="" loading="lazy" />
+                                <img src="@c.ImageUrl" alt="@c.Name" loading="lazy" width="240" height="180" data-hide-on-error />
                             }
                             else
                             {

@@ -37,6 +37,17 @@
         });
     };
 
+    const initializeImageFallbacks = () => {
+        document.addEventListener("error", (event) => {
+            const image = event.target;
+            if (!(image instanceof HTMLImageElement) || !image.hasAttribute("data-hide-on-error")) return;
+
+            const previewButton = image.closest("[data-image-preview]");
+            if (previewButton) previewButton.hidden = true;
+            else image.hidden = true;
+        }, true);
+    };
+
     const initializeQuantityControls = () => {
         document.querySelectorAll("[data-qty]").forEach((button) => {
             button.addEventListener("click", () => {
@@ -725,6 +736,7 @@
     };
 
     document.addEventListener("DOMContentLoaded", () => {
+        initializeImageFallbacks();
         initializeQuantityControls();
         initializeDetailPrice();
         initializeImagePreview();

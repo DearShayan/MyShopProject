@@ -96,6 +96,16 @@ Health check:
 
 Use `appsettings.Production.example.json` as a template for a real SQL Server connection and Admin email. Do not commit real credentials or API keys.
 
+### SEO public URL
+
+Set `Seo:PublicBaseUrl` to the site's public HTTPS origin after deployment (origin only; no path, query, or trailing slash), for example using an environment variable:
+
+```powershell
+$env:Seo__PublicBaseUrl = "https://www.example.com"
+```
+
+In Azure App Service or another hosting platform, add an application setting named `Seo__PublicBaseUrl`. The matching JSON key is `Seo:PublicBaseUrl`. `appsettings.json` intentionally leaves it empty and contains no domain or secrets. Without this setting, development omits canonical/absolute social URLs; its generated sitemap and robots sitemap line use the current local request origin only while running in Development. Production returns a sitemap-unavailable response until the public origin is configured.
+
 Docker build/run example (run from the repository root):
 
 ```powershell

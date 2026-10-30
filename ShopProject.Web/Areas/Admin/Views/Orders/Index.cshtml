@@ -79,13 +79,24 @@
                             <td><span class="admin-status @o.Status.ToLowerInvariant()">@o.Status</span></td>
                             <td><strong>@o.Total.ToString("C")</strong></td>
                             <td class="right">
-                                <a class="row-open" asp-area="Admin" asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id">Details →</a>
+                                <a class="row-open" asp-area="Admin" asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id" asp-route-search="@search" asp-route-status="@status" asp-route-paymentStatus="@paymentStatus" asp-route-pageNumber="@((ViewBag.Pagination as ShopProject.Web.Models.PaginationInfo)?.PageNumber ?? 1)">Details →</a>
                             </td>
                         </tr>
                     }
                     </tbody>
                 </table>
             </div>
+        }
+        @if (ViewBag.Pagination is ShopProject.Web.Models.PaginationInfo pagination && pagination.TotalPages > 1)
+        {
+            <nav class="admin-pagination" aria-label="Order pages">
+                <div class="admin-paging-info">Showing <strong>@pagination.StartItemNumber–@pagination.EndItemNumber</strong> of <strong>@pagination.TotalItems</strong></div>
+                <div class="admin-paging-controls">
+                    @if (pagination.HasPreviousPage) { <a class="admin-paging-btn" asp-route-pageNumber="@(pagination.PageNumber - 1)" asp-route-search="@search" asp-route-status="@status" asp-route-paymentStatus="@paymentStatus">Previous</a> }
+                    <span class="admin-paging-current">Page <strong>@pagination.PageNumber</strong> of <strong>@pagination.TotalPages</strong></span>
+                    @if (pagination.HasNextPage) { <a class="admin-paging-btn" asp-route-pageNumber="@(pagination.PageNumber + 1)" asp-route-search="@search" asp-route-status="@status" asp-route-paymentStatus="@paymentStatus">Next</a> }
+                </div>
+            </nav>
         }
     </section>
 </div>

@@ -122,8 +122,10 @@ public class OrdersController : Controller
 
         // Pagination
         var totalItems = await query.CountAsync();
+        pageNumber = Math.Max(1, pageNumber);
+        pageNumber = Math.Min(pageNumber, Math.Max(1, (int)Math.Ceiling(totalItems / (double)pageSize)));
         var orders = await query
-            .OrderByDescending(o => o.CreatedAt)
+            .OrderByDescending(o => o.CreatedAt).ThenByDescending(o => o.Id)
             .Skip((pageNumber - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync();
@@ -139,7 +141,7 @@ public class OrdersController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Details(int id)
+    public async Task<IActionResult> Details(int id, string? search, string? status, string? paymentStatus, int pageNumber = 1)
     {
         var order = await _context.Orders
             .Include(o => o.Items)
@@ -151,6 +153,10 @@ public class OrdersController : Controller
             return NotFound();
 
         ViewBag.Statuses = OrderStatuses.All;
+        ViewBag.Search = search;
+        ViewBag.Status = status;
+        ViewBag.PaymentStatus = paymentStatus;
+        ViewBag.PageNumber = pageNumber;
 
         return View(order);
     }
@@ -159,7 +165,11 @@ public class OrdersController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateStatus(
         int id,
-        string status)
+        string status,
+        string? search,
+        string? returnStatus,
+        string? paymentStatus,
+        int pageNumber = 1)
     {
         if (!OrderStatuses.IsValid(status))
         {
@@ -168,7 +178,7 @@ public class OrdersController : Controller
 
             return RedirectToAction(
                 nameof(Details),
-                new { id });
+                new { id, search, status = returnStatus, paymentStatus, pageNumber });
         }
 
         status = OrderStatuses.Normalize(status);
@@ -200,7 +210,7 @@ public class OrdersController : Controller
 
                 return RedirectToAction(
                     nameof(Details),
-                    new { id });
+                new { id, search, status = returnStatus, paymentStatus, pageNumber });
             }
 
             if (!OrderStatuses.CanTransition(
@@ -215,7 +225,7 @@ public class OrdersController : Controller
 
                 return RedirectToAction(
                     nameof(Details),
-                    new { id });
+                    new { id, search, status = returnStatus, paymentStatus, pageNumber });
             }
 
             // Cancelled -> restore stock
@@ -319,12 +329,12 @@ public class OrdersController : Controller
 
         return RedirectToAction(
             nameof(Details),
-            new { id });
+            new { id, search, status = returnStatus, paymentStatus, pageNumber });
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Delete(int id)
+    public async Task<IActionResult> Delete(int id, string? search, string? status, string? paymentStatus, int pageNumber = 1)
     {
         var order = await _context.Orders
             .Include(o => o.Items)
@@ -334,7 +344,7 @@ public class OrdersController : Controller
         {
             TempData["AdminError"] = "Order not found.";
             _logger.LogWarning("Attempted to delete order {OrderId} but it was not found.", id);
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(Index), new { search, status, paymentStatus, pageNumber });
         }
 
         try
@@ -359,7 +369,7 @@ public class OrdersController : Controller
             _logger.LogError("Failed to delete order {OrderId}", id);
         }
 
-        return RedirectToAction(nameof(Index));
+        return RedirectToAction(nameof(Index), new { search, status, paymentStatus, pageNumber });
     }
 
     private static string CreateCodReference()

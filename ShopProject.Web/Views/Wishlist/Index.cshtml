@@ -48,7 +48,7 @@
                                 <div class="sp-product-media" aria-label="Product unavailable">
                                     @if (!string.IsNullOrWhiteSpace(p.ImageUrl))
                                     {
-                                        <img src="@p.ImageUrl" alt="@p.Name" loading="lazy" />
+                                        <img src="@p.ImageUrl" alt="@p.Name" loading="lazy" width="480" height="360" data-hide-on-error />
                                     }
                                     else
                                     {

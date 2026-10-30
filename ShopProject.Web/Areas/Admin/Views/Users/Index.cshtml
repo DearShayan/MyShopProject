@@ -113,7 +113,9 @@
                                     <input type="hidden" name="id" value="@u.Id" />
                                     <input type="hidden" name="search" value="@Model.Search" />
                                     <input type="hidden" name="role" value="@targetRole" />
+                                    <input type="hidden" name="returnRole" value="@Model.Role" />
                                     <input type="hidden" name="status" value="@Model.Status" />
+                                    <input type="hidden" name="pageNumber" value="@Model.Pagination.PageNumber" />
                                     @if (isSelf)
                                     {
                                         <button class="text-button" type="submit" disabled>Your account</button>
@@ -130,6 +132,7 @@
                                     <input type="hidden" name="search" value="@Model.Search" />
                                     <input type="hidden" name="role" value="@Model.Role" />
                                     <input type="hidden" name="status" value="@Model.Status" />
+                                    <input type="hidden" name="pageNumber" value="@Model.Pagination.PageNumber" />
                                     @if (isSelf)
                                     {
                                         <button class="text-button" type="submit" disabled>Lock</button>
@@ -142,10 +145,14 @@
 
                                 @if (u.OrderCount == 0 && !isSelf)
                                 {
-                                    <form asp-area="Admin" asp-controller="Users" asp-action="Delete" method="post" data-confirm="Delete this user? This cannot be undone.">
+                                    <form asp-area="Admin" asp-controller="Users" asp-action="Delete" method="post" data-delete-modal data-record-name="@display" data-confirm="Permanently delete this user? This action cannot be undone.">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@u.Id" />
-                                        <button class="text-button admin-delete-btn" type="submit" data-delete-modal>
+                                        <input type="hidden" name="search" value="@Model.Search" />
+                                        <input type="hidden" name="role" value="@Model.Role" />
+                                        <input type="hidden" name="status" value="@Model.Status" />
+                                        <input type="hidden" name="pageNumber" value="@Model.Pagination.PageNumber" />
+                                        <button class="text-button admin-delete-btn" type="submit" aria-label="Delete user @display">
                                             <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-9l-1 1H5v2h14V4z"/></svg>
                                             <span>Delete</span>
                                         </button>
@@ -160,4 +167,15 @@
         </div>
     }
 </section>
+@if (Model.Pagination.TotalPages > 1)
+{
+    <nav class="admin-pagination" aria-label="User pages">
+        <div class="admin-paging-info">Showing <strong>@Model.Pagination.StartItemNumber–@Model.Pagination.EndItemNumber</strong> of <strong>@Model.Pagination.TotalItems</strong></div>
+        <div class="admin-paging-controls">
+            @if (Model.Pagination.HasPreviousPage) { <a class="admin-paging-btn" asp-route-pageNumber="@(Model.Pagination.PageNumber - 1)" asp-route-search="@Model.Search" asp-route-role="@Model.Role" asp-route-status="@Model.Status">Previous</a> }
+            <span class="admin-paging-current">Page <strong>@Model.Pagination.PageNumber</strong> of <strong>@Model.Pagination.TotalPages</strong></span>
+            @if (Model.Pagination.HasNextPage) { <a class="admin-paging-btn" asp-route-pageNumber="@(Model.Pagination.PageNumber + 1)" asp-route-search="@Model.Search" asp-route-role="@Model.Role" asp-route-status="@Model.Status">Next</a> }
+        </div>
+    </nav>
+}
 </div>
