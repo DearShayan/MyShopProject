@@ -108,4 +108,5 @@
   } else {
     init();
   }
+  document.addEventListener("admin:modal-content-loaded", init);
 })();

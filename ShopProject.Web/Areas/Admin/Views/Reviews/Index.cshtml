@@ -56,12 +56,18 @@
                                 <form asp-area="Admin" asp-controller="Reviews" asp-action="ToggleApproval" method="post">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@r.Id" />
+                                    <input type="hidden" name="search" value="@search" />
+                                    <input type="hidden" name="status" value="@status" />
+                                    <input type="hidden" name="pageNumber" value="@((ViewBag.Pagination as ShopProject.Web.Models.PaginationInfo)?.PageNumber ?? 1)" />
                                     <button class="text-button" type="submit">@(r.IsApproved ? "Hide" : "Approve")</button>
                                 </form>
-                                <form asp-area="Admin" asp-controller="Reviews" asp-action="Delete" method="post" data-confirm="Delete this review permanently?">
+                                <form asp-area="Admin" asp-controller="Reviews" asp-action="Delete" method="post" data-delete-modal data-record-name="Review for @r.Product?.Name" data-confirm="Permanently delete this review? This action cannot be undone.">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@r.Id" />
-                                    <button class="text-button admin-delete-btn" type="submit" data-delete-modal>
+                                    <input type="hidden" name="search" value="@search" />
+                                    <input type="hidden" name="status" value="@status" />
+                                    <input type="hidden" name="pageNumber" value="@((ViewBag.Pagination as ShopProject.Web.Models.PaginationInfo)?.PageNumber ?? 1)" />
+                                    <button class="text-button admin-delete-btn" type="submit" aria-label="Delete review for @r.Product?.Name">
                                         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-9l-1 1H5v2h14V4z"/></svg>
                                         <span>Delete</span>
                                     </button>
@@ -71,6 +77,17 @@
                     </article>
                 }
             </div>
+        }
+        @if (ViewBag.Pagination is ShopProject.Web.Models.PaginationInfo pagination && pagination.TotalPages > 1)
+        {
+            <nav class="admin-pagination" aria-label="Review pages">
+                <div class="admin-paging-info">Showing <strong>@pagination.StartItemNumber–@pagination.EndItemNumber</strong> of <strong>@pagination.TotalItems</strong></div>
+                <div class="admin-paging-controls">
+                    @if (pagination.HasPreviousPage) { <a class="admin-paging-btn" asp-route-pageNumber="@(pagination.PageNumber - 1)" asp-route-search="@search" asp-route-status="@status">Previous</a> }
+                    <span class="admin-paging-current">Page <strong>@pagination.PageNumber</strong> of <strong>@pagination.TotalPages</strong></span>
+                    @if (pagination.HasNextPage) { <a class="admin-paging-btn" asp-route-pageNumber="@(pagination.PageNumber + 1)" asp-route-search="@search" asp-route-status="@status">Next</a> }
+                </div>
+            </nav>
         }
     </section>
 </div>

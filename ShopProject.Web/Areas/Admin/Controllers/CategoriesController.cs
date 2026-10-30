@@ -20,122 +20,70 @@ public class CategoriesController : Controller
     public async Task<IActionResult> Index(string? search, string? status, string? level, int? parentId, int pageNumber = 1)
     {
         const int pageSize = 20;
-
+        pageNumber = Math.Max(1, pageNumber);
         search = search?.Trim();
         status = status?.ToLowerInvariant();
         level = level?.ToLowerInvariant();
 
-        var all = await _context.Categories
-            .AsNoTracking()
-            .Include(c => c.Parent)!
-                .ThenInclude(p => p!.Parent)
-            .Include(c => c.Products)
-            .Include(c => c.Children)
-            .ToListAsync();
-
-        var byId = all.ToDictionary(c => c.Id);
-        int DepthOf(Category c)
-        {
-            var d = 0;
-            var cur = c;
-            while (cur.ParentId is int pid && byId.TryGetValue(pid, out var parent))
-            {
-                d++;
-                cur = parent;
-                if (d > 8) break;
-            }
-            return d;
-        }
-
-        string PathOf(Category c)
-        {
-            var parts = new List<string> { c.Name };
-            var cur = c;
-            while (cur.ParentId is int pid && byId.TryGetValue(pid, out var parent))
-            {
-                parts.Insert(0, parent.Name);
-                cur = parent;
-            }
-            return string.Join(" › ", parts);
-        }
-
-        IEnumerable<Category> query = all;
-
+        var query = _context.Categories.AsNoTracking()
+            .Include(c => c.Parent)!.ThenInclude(p => p!.Parent)
+            .AsQueryable();
         if (!string.IsNullOrWhiteSpace(search))
         {
-            query = query.Where(c =>
-                c.Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
-                (c.Description != null && c.Description.Contains(search, StringComparison.OrdinalIgnoreCase)) ||
-                PathOf(c).Contains(search, StringComparison.OrdinalIgnoreCase));
+            query = query.Where(c => c.Name.Contains(search) ||
+                (c.Description != null && c.Description.Contains(search)) ||
+                (c.Parent != null && c.Parent.Name.Contains(search)) ||
+                (c.Parent != null && c.Parent.Parent != null && c.Parent.Parent.Name.Contains(search)) ||
+                (c.Parent != null && (c.Parent.Name + " \u203A " + c.Name).Contains(search)) ||
+                (c.Parent != null && c.Parent.Parent != null && (c.Parent.Parent.Name + " \u203A " + c.Parent.Name + " \u203A " + c.Name).Contains(search)));
         }
-
         if (status == "active") query = query.Where(c => c.IsActive);
         else if (status == "inactive") query = query.Where(c => !c.IsActive);
         else status = null;
 
-        if (level == "root") query = query.Where(c => DepthOf(c) == 0);
-        else if (level == "brand") query = query.Where(c => DepthOf(c) == 1);
-        else if (level == "series") query = query.Where(c => DepthOf(c) == 2);
+        if (level == "root") query = query.Where(c => c.ParentId == null);
+        else if (level == "brand") query = query.Where(c => c.ParentId != null && c.Parent!.ParentId == null);
+        else if (level == "series") query = query.Where(c => c.Parent != null && c.Parent.ParentId != null);
         else level = null;
+        if (parentId is int selectedParentId)
+            query = query.Where(c => c.ParentId == selectedParentId || c.Id == selectedParentId);
 
-        if (parentId is int pidFilter)
-            query = query.Where(c => c.ParentId == pidFilter || c.Id == pidFilter);
-
-        // Get total count before pagination
-        var filteredList = query.ToList();
-        var totalItems = filteredList.Count;
-
-        // Apply pagination
-        pageNumber = Math.Max(1, pageNumber);
-        var list = filteredList
+        var totalItems = await query.CountAsync();
+        var totalPages = Math.Max(1, (int)Math.Ceiling(totalItems / (double)pageSize));
+        pageNumber = Math.Min(pageNumber, totalPages);
+        var list = await query
+            .OrderBy(c => c.ParentId == null ? c.Name : c.Parent!.ParentId == null ? c.Parent.Name : c.Parent.Parent!.Name)
+            .ThenBy(c => c.ParentId == null || c.Parent!.ParentId == null ? "" : c.Parent.Name)
+            .ThenBy(c => c.Name).ThenBy(c => c.Id)
+            .Skip((pageNumber - 1) * pageSize).Take(pageSize)
             .Select(c => new AdminCategoryRow
             {
                 Category = c,
-                Depth = DepthOf(c),
-                Path = PathOf(c),
+                Depth = c.ParentId == null ? 0 : c.Parent!.ParentId == null ? 1 : 2,
+                Path = c.ParentId == null ? c.Name : c.Parent!.ParentId == null ? c.Parent.Name + " \u203A " + c.Name : c.Parent.Parent!.Name + " \u203A " + c.Parent.Name + " \u203A " + c.Name,
                 ChildCount = c.Children.Count,
                 ProductCount = c.Products.Count,
-                LevelLabel = DepthOf(c) switch
-                {
-                    0 => "Category",
-                    1 => "Brand",
-                    _ => "Series"
-                }
-            })
-            .OrderBy(r => r.Path, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(r => r.Depth)
-            .ThenBy(r => r.Category.Name, StringComparer.OrdinalIgnoreCase)
-            .Skip((pageNumber - 1) * pageSize)
-            .Take(pageSize)
-            .ToList();
+                LevelLabel = c.ParentId == null ? "Category" : c.Parent!.ParentId == null ? "Brand" : "Series"
+            }).ToListAsync();
 
         ViewBag.Search = search;
         ViewBag.Status = status;
         ViewBag.Level = level;
         ViewBag.ParentId = parentId;
-        ViewBag.TotalCategories = all.Count;
-        ViewBag.RootCount = all.Count(c => DepthOf(c) == 0);
-        ViewBag.BrandCount = all.Count(c => DepthOf(c) == 1);
-        ViewBag.SeriesCount = all.Count(c => DepthOf(c) >= 2);
-        ViewBag.ActiveCategories = all.Count(c => c.IsActive);
-        ViewBag.ParentFilterOptions = all
-            .Where(c => DepthOf(c) < 2)
-            .OrderBy(c => PathOf(c), StringComparer.OrdinalIgnoreCase)
-            .Select(c => new { c.Id, Path = PathOf(c), Level = DepthOf(c) == 0 ? "Category" : "Brand" })
-            .ToList();
-
-        // Pagination info
-        var pagination = new PaginationInfo
-        {
-            PageNumber = pageNumber,
-            PageSize = pageSize,
-            TotalItems = totalItems
-        };
-        ViewBag.Pagination = pagination;
-
+        ViewBag.TotalCategories = await _context.Categories.CountAsync();
+        ViewBag.RootCount = await _context.Categories.CountAsync(c => c.ParentId == null);
+        ViewBag.BrandCount = await _context.Categories.CountAsync(c => c.ParentId != null && c.Parent!.ParentId == null);
+        ViewBag.SeriesCount = await _context.Categories.CountAsync(c => c.Parent != null && c.Parent.ParentId != null);
+        ViewBag.ActiveCategories = await _context.Categories.CountAsync(c => c.IsActive);
+        ViewBag.ParentFilterOptions = await _context.Categories.AsNoTracking()
+            .Include(c => c.Parent)!.ThenInclude(p => p!.Parent)
+            .Where(c => c.ParentId == null || c.Parent!.ParentId == null)
+            .OrderBy(c => c.ParentId == null ? c.Name : c.Parent!.Name).ThenBy(c => c.Name)
+            .Select(c => new { c.Id, Path = c.ParentId == null ? c.Name : c.Parent!.Name + " \u203A " + c.Name, Level = c.ParentId == null ? "Category" : "Brand" })
+            .ToListAsync();
+        ViewBag.Pagination = new PaginationInfo { PageNumber = pageNumber, PageSize = pageSize, TotalItems = totalItems };
         return View(list);
     }
-
     [HttpGet]
     public async Task<IActionResult> Create(int? parentId)
     {
@@ -171,7 +119,7 @@ public class CategoriesController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Edit(int? id)
+    public async Task<IActionResult> Edit(int? id, string? search, string? status, string? level, int? parentId, int pageNumber = 1)
     {
         if (id is null) return NotFound();
         var category = await _context.Categories.FindAsync(id.Value);
@@ -181,6 +129,11 @@ public class CategoriesController : Controller
         ViewBag.ChildCount = await _context.Categories.CountAsync(c => c.ParentId == category.Id);
         ViewBag.ProductCount = await _context.Products.CountAsync(p => p.CategoryId == category.Id);
         ViewBag.CanAddChild = await CanAddChildAsync(category);
+        ViewBag.ReturnSearch = search;
+        ViewBag.ReturnStatus = status;
+        ViewBag.ReturnLevel = level;
+        ViewBag.ReturnParentId = parentId;
+        ViewBag.ReturnPageNumber = pageNumber;
         return View(category);
     }
 
@@ -188,7 +141,12 @@ public class CategoriesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(
         int id,
-        [Bind("Id,Name,Description,IsActive,ParentId")] Category category)
+        [Bind("Id,Name,Description,IsActive,ParentId")] Category category,
+        string? returnSearch = null,
+        string? returnStatus = null,
+        string? returnLevel = null,
+        int? returnParentId = null,
+        int returnPageNumber = 1)
     {
         if (id != category.Id) return BadRequest();
 
@@ -204,6 +162,11 @@ public class CategoriesController : Controller
             ViewBag.SuggestedLevel = await DescribeParentLevelAsync(category.ParentId);
             ViewBag.ChildCount = await _context.Categories.CountAsync(c => c.ParentId == id);
             ViewBag.ProductCount = await _context.Products.CountAsync(p => p.CategoryId == id);
+            ViewBag.ReturnSearch = returnSearch;
+            ViewBag.ReturnStatus = returnStatus;
+            ViewBag.ReturnLevel = returnLevel;
+            ViewBag.ReturnParentId = returnParentId;
+            ViewBag.ReturnPageNumber = returnPageNumber;
             return View(category);
         }
 
@@ -217,7 +180,7 @@ public class CategoriesController : Controller
         await _context.SaveChangesAsync();
 
         TempData["AdminSuccess"] = $"\"{existing.Name}\" updated.";
-        return RedirectToAction(nameof(Index), new { parentId = existing.ParentId });
+        return RedirectToAction(nameof(Index), new { search = returnSearch, status = returnStatus, level = returnLevel, parentId = returnParentId, pageNumber = returnPageNumber });
     }
 
     [HttpPost]
@@ -252,7 +215,7 @@ public class CategoriesController : Controller
 
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteConfirmed(int id)
+    public async Task<IActionResult> DeleteConfirmed(int id, string? returnSearch, string? returnStatus, string? returnLevel, int? returnParentId, int returnPageNumber = 1)
     {
         var category = await _context.Categories.FindAsync(id);
         if (category is null) return NotFound();
@@ -261,20 +224,20 @@ public class CategoriesController : Controller
         if (productCount > 0)
         {
             TempData["AdminError"] = $"This item is used by {productCount} product(s). Deactivate it instead.";
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(Index), new { search = returnSearch, status = returnStatus, level = returnLevel, parentId = returnParentId, pageNumber = returnPageNumber });
         }
 
         var childCount = await _context.Categories.CountAsync(c => c.ParentId == id);
         if (childCount > 0)
         {
             TempData["AdminError"] = $"This item has {childCount} subcategor(y/ies). Remove or reassign them first.";
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(Index), new { search = returnSearch, status = returnStatus, level = returnLevel, parentId = returnParentId, pageNumber = returnPageNumber });
         }
 
         _context.Categories.Remove(category);
         await _context.SaveChangesAsync();
         TempData["AdminSuccess"] = "Category deleted.";
-        return RedirectToAction(nameof(Index));
+        return RedirectToAction(nameof(Index), new { search = returnSearch, status = returnStatus, level = returnLevel, parentId = returnParentId, pageNumber = returnPageNumber });
     }
 
     /// <summary>JSON: children of a category (brands under root, or series under brand).</summary>

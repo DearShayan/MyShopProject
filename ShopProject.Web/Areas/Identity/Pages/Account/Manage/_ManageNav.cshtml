@@ -6,6 +6,7 @@
 <nav aria-label="Account settings">
     <div class="sp-manage-nav-title">Account</div>
     <a class="sp-manage-nav-link @ManageNavPages.IndexNavClass(ViewContext)" id="profile" asp-page="./Index">Profile</a>
+    <a class="sp-manage-nav-link @(Context.Request.Path.StartsWithSegments("/Support") ? "active" : null)" asp-area="" asp-controller="Support" asp-action="Index"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5h-6l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5v-8Z" stroke-linejoin="round"/><path d="M8 8h8M8 11h5" stroke-linecap="round"/></svg>Support tickets</a>
     <a class="sp-manage-nav-link @ManageNavPages.EmailNavClass(ViewContext)" id="email" asp-page="./Email">Email</a>
     <a class="sp-manage-nav-link @ManageNavPages.ChangePasswordNavClass(ViewContext)" id="change-password" asp-page="./ChangePassword">Password</a>
     <div class="sp-manage-nav-title">Security</div>

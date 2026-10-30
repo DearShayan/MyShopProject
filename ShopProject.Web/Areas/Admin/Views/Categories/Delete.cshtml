@@ -43,11 +43,11 @@
 
     @if (!blocked)
     {
-        <form asp-area="Admin" asp-controller="Categories" asp-action="Delete" method="post" class="admin-form-actions" data-confirm="Delete this item permanently?">
+        <form asp-area="Admin" asp-controller="Categories" asp-action="Delete" method="post" class="admin-form-actions" data-delete-modal data-record-name="@Model.Name" data-confirm="Permanently delete this category? This action cannot be undone.">
             @Html.AntiForgeryToken()
             <input type="hidden" name="id" value="@Model.Id" />
             <a class="admin-btn soft" asp-area="Admin" asp-controller="Categories" asp-action="Index">Cancel</a>
-            <button class="admin-btn danger" type="submit">Delete permanently</button>
+            <button class="admin-btn danger" type="submit"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7" stroke-linecap="round" stroke-linejoin="round"/></svg> Delete permanently</button>
         </form>
     }
     else

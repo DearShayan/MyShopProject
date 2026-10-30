@@ -1,7 +1,71 @@
 @model ShopProject.Web.Models.ProductListViewModel
 @using System.Text.Json
+@using ShopProject.Web.Services.Seo
+@using Microsoft.Extensions.Configuration
 @{
-    ViewData["Title"] = "Shop";
+    ViewData["Title"] = string.IsNullOrWhiteSpace(Model.Search) ? "Shop Gaming PCs & Computer Parts | ShopProject" : $"Search: {Model.Search} | ShopProject";
+    ViewData["MetaDescription"] = string.IsNullOrWhiteSpace(Model.Search) ? "Browse gaming PCs, laptops, and computer parts in the ShopProject catalog." : $"Search ShopProject products for {Model.Search}.";
+    var categoryLabel = Model.SeriesId is int seriesId
+        ? Model.SeriesCategories.FirstOrDefault(c => c.Id == seriesId)?.Name
+        : Model.BrandId is int brandId
+            ? Model.BrandCategories.FirstOrDefault(c => c.Id == brandId)?.Name
+            : Model.CategoryId is int categoryId
+                ? Model.RootCategories.FirstOrDefault(c => c.Id == categoryId)?.Name
+                : null;
+    var listingPage = ViewBag.Pagination as ShopProject.Web.Models.PaginationInfo;
+    var currentPage = listingPage?.PageNumber ?? 1;
+    var isIndexableListing = string.IsNullOrWhiteSpace(Model.Search) && !Model.MinPrice.HasValue && !Model.MaxPrice.HasValue && Model.Sort == "newest";
+    ViewData["NoIndex"] = !isIndexableListing;
+    if (isIndexableListing)
+    {
+        ViewData["Title"] = categoryLabel is null ? "Shop Gaming PCs & Computer Parts | ShopProject" : $"{categoryLabel} | ShopProject";
+        if (currentPage > 1) ViewData["Title"] = $"{ViewData["Title"]} – Page {currentPage}";
+        ViewData["MetaDescription"] = categoryLabel is null
+            ? "Browse gaming PCs, laptops, and computer parts in the ShopProject catalog."
+            : $"Browse {categoryLabel} in the ShopProject catalog. Compare products, availability, and prices.";
+        if (currentPage > 1) ViewData["MetaDescription"] = $"{ViewData["MetaDescription"]} Page {currentPage}.";
+        var categoryUrl = "/Products";
+        if (Model.CategoryId.HasValue) categoryUrl += $"?categoryId={Model.CategoryId.Value}";
+        if (Model.BrandId.HasValue) categoryUrl += $"{(categoryUrl.Contains('?') ? "&" : "?")}brandId={Model.BrandId.Value}";
+        if (Model.SeriesId.HasValue) categoryUrl += $"{(categoryUrl.Contains('?') ? "&" : "?")}seriesId={Model.SeriesId.Value}";
+        if (currentPage > 1) categoryUrl += $"{(categoryUrl.Contains('?') ? "&" : "?")}pageNumber={currentPage}";
+        ViewData["CanonicalPath"] = categoryUrl;
+
+        var configuration = Context.RequestServices.GetRequiredService<IConfiguration>();
+        var baseUrl = StructuredDataBuilder.GetPublicBaseUrl(configuration);
+        if (baseUrl is not null)
+        {
+            var collectionUrl = baseUrl + categoryUrl;
+            ViewData["StructuredDataJson"] = StructuredDataBuilder.Serialize(
+                StructuredDataBuilder.CreateCollection((string)ViewData["Title"]!, (string)ViewData["MetaDescription"]!, collectionUrl, Model.Products, baseUrl));
+            var breadcrumbs = new List<(string Name, string Url)> { ("Shop", baseUrl + "/Products") };
+            if (Model.CategoryId is int rootCategoryId)
+            {
+                var root = Model.RootCategories.FirstOrDefault(c => c.Id == rootCategoryId);
+                if (root is not null)
+                {
+                    breadcrumbs.Add((root.Name, baseUrl + $"/Products?categoryId={root.Id}"));
+                    if (Model.BrandId is int brandCategoryId)
+                    {
+                        var brand = Model.BrandCategories.FirstOrDefault(c => c.Id == brandCategoryId);
+                        if (brand is not null)
+                        {
+                            breadcrumbs.Add((brand.Name, baseUrl + $"/Products?categoryId={root.Id}&brandId={brand.Id}"));
+                            if (Model.SeriesId is int seriesCategoryId)
+                            {
+                                var series = Model.SeriesCategories.FirstOrDefault(c => c.Id == seriesCategoryId);
+                                if (series is not null)
+                                    breadcrumbs.Add((series.Name, baseUrl + $"/Products?categoryId={root.Id}&brandId={brand.Id}&seriesId={series.Id}"));
+                            }
+                        }
+                    }
+                }
+            }
+            if (breadcrumbs.Count > 1)
+                ViewData["BreadcrumbJsonLd"] = StructuredDataBuilder.Serialize(StructuredDataBuilder.CreateBreadcrumb(breadcrumbs.ToArray()));
+        }
+    }
+    ViewData["OgImage"] = Model.Products.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p.ImageUrl))?.ImageUrl ?? "/images/hero.jpg";
     ViewData["WishlistedProductIds"] = Model.WishlistedProductIds;
     ViewData["ShowQuickAdd"] = true;
     var hasBrands = Model.BrandCategories.Count > 0;
@@ -130,6 +194,7 @@
                 }
             </div>
         }
+
         else
         {
             <div class="sp-empty" data-reveal>
@@ -138,6 +203,20 @@
                 <p>Try a different search, widen the price range, or clear filters.</p>
                 <a class="sp-btn sp-btn-primary" asp-controller="Products" asp-action="Index">Clear filters</a>
             </div>
+        }
+        @if (ViewBag.Pagination is ShopProject.Web.Models.PaginationInfo pagination && pagination.TotalPages > 1)
+        {
+            <nav class="sp-pagination" aria-label="Product pages">
+                @if (pagination.HasPreviousPage)
+                {
+                    <a asp-action="Index" asp-route-search="@Model.Search" asp-route-categoryId="@Model.CategoryId" asp-route-brandId="@Model.BrandId" asp-route-seriesId="@Model.SeriesId" asp-route-sort="@Model.Sort" asp-route-minPrice="@Model.MinPrice" asp-route-maxPrice="@Model.MaxPrice" asp-route-pageNumber="@(pagination.PageNumber - 1)" aria-label="Previous page">Previous</a>
+                }
+                <span>Page @pagination.PageNumber of @pagination.TotalPages</span>
+                @if (pagination.HasNextPage)
+                {
+                    <a asp-action="Index" asp-route-search="@Model.Search" asp-route-categoryId="@Model.CategoryId" asp-route-brandId="@Model.BrandId" asp-route-seriesId="@Model.SeriesId" asp-route-sort="@Model.Sort" asp-route-minPrice="@Model.MinPrice" asp-route-maxPrice="@Model.MaxPrice" asp-route-pageNumber="@(pagination.PageNumber + 1)" aria-label="Next page">Next</a>
+                }
+            </nav>
         }
     </div>
 </section>

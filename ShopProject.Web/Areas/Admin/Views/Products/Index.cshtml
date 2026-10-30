@@ -107,7 +107,7 @@
                                     <div class="admin-product-thumb">
                                         @if (!string.IsNullOrWhiteSpace(p.ImageUrl))
                                         {
-                                            <img src="@p.ImageUrl" alt="" loading="lazy" />
+                                            <img src="@p.ImageUrl" alt="" loading="lazy" width="52" height="52" />
                                         }
                                         else
                                         {
@@ -126,14 +126,22 @@
                             <td><span class="admin-status @(p.IsActive ? "active" : "inactive")">@(p.IsActive ? "Active" : "Inactive")</span></td>
                             <td class="right">
                                 <div class="row-actions">
-                                    <a class="admin-action-btn admin-edit-btn" asp-area="Admin" asp-controller="Products" asp-action="Edit" asp-route-id="@p.Id" data-edit-modal>
+                                    <a class="admin-action-btn admin-edit-btn" asp-area="Admin" asp-controller="Products" asp-action="Edit" asp-route-id="@p.Id" asp-route-search="@search" asp-route-status="@status" asp-route-categoryId="@categoryId" asp-route-pageNumber="@ViewBag.Pagination.PageNumber" data-edit-modal aria-label="Edit @p.Name" title="Edit @p.Name">
                                         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25Z"/><path d="M20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83Z"/></svg>
                                         <span>Edit</span>
                                     </a>
-                                    <a class="admin-action-btn admin-delete-btn" asp-area="Admin" asp-controller="Products" asp-action="Delete" asp-route-id="@p.Id" data-delete-modal>
+                                    <form asp-area="Admin" asp-controller="Products" asp-action="Delete" method="post" data-delete-modal data-record-name="@p.Name" data-confirm="Permanently delete this product? This action cannot be undone.">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@p.Id" />
+                                        <input type="hidden" name="returnSearch" value="@search" />
+                                        <input type="hidden" name="returnStatus" value="@status" />
+                                        <input type="hidden" name="returnCategoryId" value="@categoryId" />
+                                        <input type="hidden" name="returnPageNumber" value="@ViewBag.Pagination.PageNumber" />
+                                        <button class="admin-action-btn admin-delete-btn" type="submit" aria-label="Delete @p.Name" title="Delete @p.Name">
                                         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-9l-1 1H5v2h14V4z"/></svg>
                                         <span>Delete</span>
-                                    </a>
+                                        </button>
+                                    </form>
                                 </div>
                             </td>
                         </tr>

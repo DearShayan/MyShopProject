@@ -23,8 +23,10 @@ public class UsersController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Index(string? search, string? role, string? status)
+    public async Task<IActionResult> Index(string? search, string? role, string? status, int pageNumber = 1)
     {
+        const int pageSize = 20;
+        pageNumber = Math.Max(1, pageNumber);
         search = search?.Trim();
         role = ManagedRoles.Contains(role ?? string.Empty, StringComparer.OrdinalIgnoreCase)
             ? ManagedRoles.First(r => r.Equals(role, StringComparison.OrdinalIgnoreCase))
@@ -40,40 +42,46 @@ public class UsersController : Controller
                 (u.PhoneNumber != null && u.PhoneNumber.Contains(search)));
         }
 
-        var users = await query.OrderBy(u => u.Email).ToListAsync();
-        var orderCounts = await _context.Orders
-            .GroupBy(o => o.ApplicationUserId)
-            .Select(g => new { UserId = g.Key, Count = g.Count() })
-            .ToDictionaryAsync(x => x.UserId, x => x.Count);
-
-        var items = new List<AdminUserViewModel>();
-        foreach (var user in users)
+        if (role is not null)
         {
-            var userRoles = await _userManager.GetRolesAsync(user);
-            var locked = await _userManager.IsLockedOutAsync(user);
-
-            if (role != null && !userRoles.Any(r => r.Equals(role, StringComparison.OrdinalIgnoreCase)))
-                continue;
-            if (status == "locked" && !locked) continue;
-            if (status == "active" && locked) continue;
-
-            items.Add(new AdminUserViewModel
-            {
-                Id = user.Id,
-                Email = user.Email,
-                UserName = user.UserName,
-                PhoneNumber = user.PhoneNumber,
-                EmailConfirmed = user.EmailConfirmed,
-                IsLockedOut = locked,
-                LockoutEnd = user.LockoutEnd,
-                Roles = userRoles.Count == 0 ? Array.Empty<string>() : userRoles.ToArray(),
-                OrderCount = orderCounts.GetValueOrDefault(user.Id)
-            });
+            var roleId = await _context.Roles.Where(r => r.Name == role).Select(r => r.Id).SingleOrDefaultAsync();
+            query = query.Where(u => _context.UserRoles.Any(ur => ur.UserId == u.Id && ur.RoleId == roleId));
         }
 
-        var adminUsers = await _userManager.GetUsersInRoleAsync("Admin");
-        var customerUsers = await _userManager.GetUsersInRoleAsync("Customer");
-        var lockedUsers = await _userManager.Users.CountAsync(u => u.LockoutEnd != null && u.LockoutEnd > DateTimeOffset.UtcNow);
+        var now = DateTimeOffset.UtcNow;
+        if (status == "locked") query = query.Where(u => u.LockoutEnabled && u.LockoutEnd != null && u.LockoutEnd > now);
+        else if (status == "active") query = query.Where(u => !u.LockoutEnabled || u.LockoutEnd == null || u.LockoutEnd <= now);
+
+        var totalItems = await query.CountAsync();
+        var totalPages = Math.Max(1, (int)Math.Ceiling(totalItems / (double)pageSize));
+        pageNumber = Math.Min(pageNumber, totalPages);
+        var users = await query.OrderBy(u => u.Email).ThenBy(u => u.Id)
+            .Skip((pageNumber - 1) * pageSize).Take(pageSize).ToListAsync();
+        var userIds = users.Select(u => u.Id).ToArray();
+        var rolesByUser = await (from userRole in _context.UserRoles
+                                 join identityRole in _context.Roles on userRole.RoleId equals identityRole.Id
+                                 where userIds.Contains(userRole.UserId)
+                                 select new { userRole.UserId, identityRole.Name })
+            .ToListAsync();
+        var orderCounts = await _context.Orders.Where(o => userIds.Contains(o.ApplicationUserId))
+            .GroupBy(o => o.ApplicationUserId).Select(g => new { UserId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.UserId, x => x.Count);
+        var rolesByUserId = rolesByUser.GroupBy(x => x.UserId).ToDictionary(g => g.Key, g => g.Select(x => x.Name!).ToArray());
+        var items = users.Select(user => new AdminUserViewModel
+        {
+            Id = user.Id,
+            Email = user.Email,
+            UserName = user.UserName,
+            PhoneNumber = user.PhoneNumber,
+            EmailConfirmed = user.EmailConfirmed,
+            IsLockedOut = user.LockoutEnabled && user.LockoutEnd > now,
+            LockoutEnd = user.LockoutEnd,
+            Roles = rolesByUserId.GetValueOrDefault(user.Id) ?? Array.Empty<string>(),
+            OrderCount = orderCounts.GetValueOrDefault(user.Id)
+        }).ToList();
+
+        var adminRoleId = await _context.Roles.Where(r => r.Name == "Admin").Select(r => r.Id).SingleOrDefaultAsync();
+        var customerRoleId = await _context.Roles.Where(r => r.Name == "Customer").Select(r => r.Id).SingleOrDefaultAsync();
 
         return View(new AdminUsersViewModel
         {
@@ -82,9 +90,10 @@ public class UsersController : Controller
             Role = role,
             Status = status,
             TotalUsers = await _userManager.Users.CountAsync(),
-            AdminUsers = adminUsers.Count,
-            CustomerUsers = customerUsers.Count,
-            LockedUsers = lockedUsers
+            AdminUsers = await _context.UserRoles.CountAsync(ur => ur.RoleId == adminRoleId),
+            CustomerUsers = await _context.UserRoles.CountAsync(ur => ur.RoleId == customerRoleId),
+            LockedUsers = await _userManager.Users.CountAsync(u => u.LockoutEnabled && u.LockoutEnd != null && u.LockoutEnd > now),
+            Pagination = new PaginationInfo { PageNumber = pageNumber, PageSize = pageSize, TotalItems = totalItems }
         });
     }
 
@@ -124,14 +133,15 @@ public class UsersController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SetRole(string id, string role, string? search, string? status)
+    public async Task<IActionResult> SetRole(string id, string role, string? search, string? status, int pageNumber = 1, string? returnRole = null)
     {
         if (string.IsNullOrWhiteSpace(id)) return NotFound();
+        var returnValues = new { search, role = returnRole, status, pageNumber };
         var targetRole = ManagedRoles.FirstOrDefault(x => x.Equals(role, StringComparison.OrdinalIgnoreCase));
         if (targetRole is null)
         {
             TempData["AdminError"] = "Invalid role selected.";
-            return RedirectToAction(nameof(Index), new { search, status });
+            return RedirectToAction(nameof(Index), returnValues);
         }
 
         var user = await _userManager.FindByIdAsync(id);
@@ -140,7 +150,7 @@ public class UsersController : Controller
         if (id == currentUserId && !targetRole.Equals("Admin", StringComparison.OrdinalIgnoreCase))
         {
             TempData["AdminError"] = "You cannot remove your own Admin access.";
-            return RedirectToAction(nameof(Index), new { search, status });
+            return RedirectToAction(nameof(Index), returnValues);
         }
 
         var roles = await _userManager.GetRolesAsync(user);
@@ -153,7 +163,7 @@ public class UsersController : Controller
             if (!add.Succeeded)
             {
                 TempData["AdminError"] = string.Join(" ", add.Errors.Select(e => e.Description));
-                return RedirectToAction(nameof(Index), new { search, status });
+                return RedirectToAction(nameof(Index), returnValues);
             }
         }
 
@@ -167,26 +177,26 @@ public class UsersController : Controller
                     await _userManager.RemoveFromRoleAsync(user, targetRole);
 
                 TempData["AdminError"] = string.Join(" ", remove.Errors.Select(e => e.Description));
-                return RedirectToAction(nameof(Index), new { search, status });
+                return RedirectToAction(nameof(Index), returnValues);
             }
         }
 
         TempData["AdminSuccess"] = targetAlreadyAssigned && removeRoles.Length == 0
             ? $"{user.Email} is already {targetRole}."
             : $"{user.Email} is now {targetRole}.";
-        return RedirectToAction(nameof(Index), new { search, status });
+        return RedirectToAction(nameof(Index), returnValues);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ToggleLock(string id, string? search, string? role, string? status)
+    public async Task<IActionResult> ToggleLock(string id, string? search, string? role, string? status, int pageNumber = 1)
     {
         var user = await _userManager.FindByIdAsync(id);
         if (user is null) return NotFound();
         if (_userManager.GetUserId(User) == user.Id)
         {
             TempData["AdminError"] = "You cannot lock your own account from the Admin panel.";
-            return RedirectToAction(nameof(Index), new { search, role, status });
+            return RedirectToAction(nameof(Index), new { search, role, status, pageNumber });
         }
 
         var locked = await _userManager.IsLockedOutAsync(user);
@@ -197,7 +207,7 @@ public class UsersController : Controller
             if (!unlockResult.Succeeded)
             {
                 TempData["AdminError"] = string.Join(" ", unlockResult.Errors.Select(e => e.Description));
-                return RedirectToAction(nameof(Index), new { search, role, status });
+                return RedirectToAction(nameof(Index), new { search, role, status, pageNumber });
             }
 
             TempData["AdminSuccess"] = $"{user.Email} unlocked.";
@@ -208,7 +218,7 @@ public class UsersController : Controller
             if (!enableResult.Succeeded)
             {
                 TempData["AdminError"] = string.Join(" ", enableResult.Errors.Select(e => e.Description));
-                return RedirectToAction(nameof(Index), new { search, role, status });
+                return RedirectToAction(nameof(Index), new { search, role, status, pageNumber });
             }
 
             var lockResult = await _userManager.SetLockoutEndDateAsync(
@@ -217,32 +227,40 @@ public class UsersController : Controller
             if (!lockResult.Succeeded)
             {
                 TempData["AdminError"] = string.Join(" ", lockResult.Errors.Select(e => e.Description));
-                return RedirectToAction(nameof(Index), new { search, role, status });
+                return RedirectToAction(nameof(Index), new { search, role, status, pageNumber });
             }
 
             TempData["AdminSuccess"] = $"{user.Email} locked.";
         }
 
-        return RedirectToAction(nameof(Index), new { search, role, status });
+        return RedirectToAction(nameof(Index), new { search, role, status, pageNumber });
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Delete(string id)
+    public async Task<IActionResult> Delete(string id, string? search, string? role, string? status, int pageNumber = 1)
     {
         var user = await _userManager.FindByIdAsync(id);
         if (user is null) return NotFound();
         if (_userManager.GetUserId(User) == user.Id)
         {
             TempData["AdminError"] = "You cannot delete your own account from the Admin panel.";
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(Index), new { search, role, status, pageNumber });
         }
 
         var orderCount = await _context.Orders.CountAsync(o => o.ApplicationUserId == user.Id);
         if (orderCount > 0)
         {
             TempData["AdminError"] = "This user has order history and cannot be deleted. Lock the account instead.";
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(Index), new { search, role, status, pageNumber });
+        }
+
+        var supportHistoryCount = await _context.SupportTickets.CountAsync(t => t.CustomerUserId == user.Id) +
+                                  await _context.SupportTicketMessages.CountAsync(m => m.SenderUserId == user.Id);
+        if (supportHistoryCount > 0)
+        {
+            TempData["AdminError"] = "This user has support ticket history and cannot be deleted. Lock the account instead.";
+            return RedirectToAction(nameof(Index), new { search, role, status, pageNumber });
         }
 
         var reviews = await _context.ProductReviews.Where(r => r.ApplicationUserId == user.Id).ToListAsync();
@@ -256,6 +274,6 @@ public class UsersController : Controller
             ? "User deleted."
             : string.Join(" ", result.Errors.Select(e => e.Description));
 
-        return RedirectToAction(nameof(Index));
+        return RedirectToAction(nameof(Index), new { search, role, status, pageNumber });
     }
 }

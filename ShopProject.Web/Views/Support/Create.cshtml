@@ -1,0 +1,48 @@
+@model ShopProject.Web.Models.CreateSupportTicketViewModel
+@{
+    ViewData["Title"] = "Create a support ticket | ShopProject";
+    ViewData["NoIndex"] = true;
+}
+<section class="sp-page sp-support-page">
+    <div class="container sp-support-narrow">
+        <header class="sp-page-head">
+            <span class="sp-kicker">ACCOUNT / SUPPORT</span>
+            <h1>Contact support</h1>
+            <p>Tell us what you need help with. Please avoid including passwords or payment card details.</p>
+        </header>
+        <form asp-action="Create" method="post" class="sp-support-form">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+            <label asp-for="Subject"></label>
+            <input asp-for="Subject" autocomplete="off" />
+            <span asp-validation-for="Subject" class="text-danger"></span>
+
+            <div class="sp-support-form-grid">
+                <div>
+                    <label asp-for="Category"></label>
+                    <select asp-for="Category">
+                        @foreach (var category in ShopProject.Web.Models.SupportTicketCategories.All) { <option value="@category">@category</option> }
+                    </select>
+                    <span asp-validation-for="Category" class="text-danger"></span>
+                </div>
+                <div>
+                    <label asp-for="Priority"></label>
+                    <select asp-for="Priority">
+                        <option value="Normal">Normal</option>
+                        <option value="High">High</option>
+                    </select>
+                    <span asp-validation-for="Priority" class="text-danger"></span>
+                </div>
+            </div>
+
+            <label asp-for="Message"></label>
+            <textarea asp-for="Message" rows="8" maxlength="5000"></textarea>
+            <span asp-validation-for="Message" class="text-danger"></span>
+            <div class="sp-support-form-actions">
+                <a class="sp-btn sp-btn-outline" asp-action="Index">Cancel</a>
+                <button class="sp-btn sp-btn-primary" type="submit">Send ticket</button>
+            </div>
+        </form>
+    </div>
+</section>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

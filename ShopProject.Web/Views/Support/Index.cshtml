@@ -1,0 +1,22 @@
+@model IReadOnlyList<ShopProject.Web.Models.SupportTicketListItemViewModel>
+@{
+    ViewData["Title"] = "My support tickets | ShopProject";
+    ViewData["NoIndex"] = true;
+    var pagination = ViewBag.Pagination as ShopProject.Web.Models.PaginationInfo;
+}
+<section class="sp-page sp-support-page">
+    <div class="container" data-support-inbox data-mode="customer" data-feed-url="@ViewBag.InboxFeedUrl" data-ticket-url="@Url.Action("Details")" data-page-number="@(pagination?.PageNumber ?? 1)" data-total-pages="@(pagination?.TotalPages ?? 1)" data-hub-url="/hubs/support">
+        <header class="sp-page-head"><span class="sp-kicker">ACCOUNT / SUPPORT</span><h1>My support tickets</h1><p>Follow your conversations with the ShopProject support team.</p><a class="sp-btn sp-btn-primary" asp-action="Create">Create a ticket</a></header>
+        @if (Model.Count == 0) {
+            <div class="sp-support-list" data-ticket-list><div class="sp-support-empty"><h2>No support tickets yet</h2><p>If you need help with an order, product, payment, or account, start a conversation with us.</p><a class="sp-btn sp-btn-primary" asp-action="Create">Contact support</a></div></div>
+        } else {
+            <div class="sp-support-list" data-ticket-list aria-label="Your support tickets">
+                @foreach (var ticket in Model) {
+                    <article class="sp-support-card"><div class="sp-support-card-main"><a class="sp-support-subject" asp-action="Details" asp-route-id="@ticket.Id">@ticket.Subject</a><span>@ticket.TicketNumber · @ticket.Category · Updated @ticket.UpdatedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm")</span><span class="support-ticket-preview">@ticket.LatestMessagePreview</span></div><div class="sp-support-card-meta"><span class="sp-ticket-status @ticket.Status.ToLowerInvariant().Replace(' ', '-')">@(ticket.Status == "Resolved" ? "Closed" : ticket.Status)</span><span class="support-row-priority @ticket.Priority.ToLowerInvariant()">@ticket.Priority</span><span>@ticket.MessageCount @(ticket.MessageCount == 1 ? "message" : "messages")</span>@if (ticket.UnreadCount > 0) { <span class="support-unread-badge" aria-label="@ticket.UnreadCount unread support replies">@ticket.UnreadCount</span> }</div></article>
+                }
+            </div>
+            @if (pagination is { TotalPages: > 1 }) { <nav class="sp-pagination" aria-label="Support ticket pages">@if (pagination.HasPreviousPage) { <a asp-route-pageNumber="@(pagination.PageNumber - 1)">Previous</a> }<span>Page @pagination.PageNumber of @pagination.TotalPages</span>@if (pagination.HasNextPage) { <a asp-route-pageNumber="@(pagination.PageNumber + 1)">Next</a> }</nav> }
+        }
+    </div>
+</section>
+@section Scripts { <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js" crossorigin="anonymous"></script><script src="~/js/support-inbox.js" asp-append-version="true"></script> }

@@ -17,6 +17,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<WishlistItem> WishlistItems => Set<WishlistItem>();
     public DbSet<ProductReview> ProductReviews => Set<ProductReview>();
+    public DbSet<SupportTicket> SupportTickets => Set<SupportTicket>();
+    public DbSet<SupportTicketMessage> SupportTicketMessages => Set<SupportTicketMessage>();
+    public DbSet<SupportTicketAttachment> SupportTicketAttachments => Set<SupportTicketAttachment>();
+    public DbSet<SupportTicketMessageReadState> SupportTicketMessageReadStates => Set<SupportTicketMessageReadState>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -103,5 +107,43 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         builder.Entity<ProductReview>()
             .HasIndex(r => new { r.ProductId, r.ApplicationUserId })
             .IsUnique();
+
+        builder.Entity<SupportTicket>()
+            .HasIndex(t => t.TicketNumber)
+            .IsUnique();
+        builder.Entity<SupportTicket>()
+            .HasIndex(t => new { t.CustomerUserId, t.UpdatedAt });
+        builder.Entity<SupportTicket>()
+            .HasOne(t => t.Customer)
+            .WithMany()
+            .HasForeignKey(t => t.CustomerUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<SupportTicket>()
+            .HasMany(t => t.Messages)
+            .WithOne(m => m.SupportTicket)
+            .HasForeignKey(m => m.SupportTicketId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<SupportTicketMessage>()
+            .HasIndex(m => new { m.SupportTicketId, m.CreatedAt });
+        builder.Entity<SupportTicketMessage>()
+            .HasOne(m => m.Sender)
+            .WithMany()
+            .HasForeignKey(m => m.SenderUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<SupportTicketAttachment>()
+            .HasOne(a => a.Message).WithMany(m => m.Attachments)
+            .HasForeignKey(a => a.SupportTicketMessageId).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<SupportTicketMessageReadState>()
+            .HasKey(r => new { r.SupportTicketMessageId, r.UserId });
+        builder.Entity<SupportTicketMessageReadState>()
+            .Property(r => r.UserId).HasMaxLength(450);
+        builder.Entity<SupportTicketMessageReadState>()
+            .HasIndex(r => r.UserId);
+        builder.Entity<SupportTicketMessageReadState>()
+            .HasOne(r => r.Message).WithMany()
+            .HasForeignKey(r => r.SupportTicketMessageId).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<SupportTicketMessageReadState>()
+            .HasOne<ApplicationUser>().WithMany()
+            .HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Restrict);
     }
 }

@@ -13,7 +13,7 @@
         <h2>Order #@Model.Id</h2>
         <p>@Model.CreatedAt.ToLocalTime().ToString("dd MMMM yyyy · HH:mm") · @Model.Email</p>
     </div>
-    <a class="admin-btn soft" asp-area="Admin" asp-controller="Orders" asp-action="Index">← All orders</a>
+    <a class="admin-btn soft" asp-area="Admin" asp-controller="Orders" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status" asp-route-paymentStatus="@ViewBag.PaymentStatus" asp-route-pageNumber="@ViewBag.PageNumber">← All orders</a>
 </header>
 
 <div class="order-header-card">
@@ -26,6 +26,10 @@
         <form asp-area="Admin" asp-controller="Orders" asp-action="UpdateStatus" method="post" style="display: flex; gap: 8px; align-items: center;">
             @Html.AntiForgeryToken()
             <input type="hidden" name="id" value="@Model.Id" />
+            <input type="hidden" name="search" value="@ViewBag.Search" />
+            <input type="hidden" name="returnStatus" value="@ViewBag.Status" />
+            <input type="hidden" name="paymentStatus" value="@ViewBag.PaymentStatus" />
+            <input type="hidden" name="pageNumber" value="@ViewBag.PageNumber" />
             <select name="status" aria-label="Order status">
                 @foreach (var s in availableStatuses)
                 {
@@ -41,10 +45,14 @@
             </select>
             <button class="admin-btn primary" type="submit" @(availableStatuses.Length <= 1 ? "disabled" : null)>Update status</button>
         </form>
-        <form asp-area="Admin" asp-controller="Orders" asp-action="Delete" method="post" onsubmit="return confirm('Are you sure you want to delete this order? This action cannot be undone.');">
+        <form asp-area="Admin" asp-controller="Orders" asp-action="Delete" method="post" data-delete-modal data-record-name="Order #@Model.Id" data-confirm="Permanently delete this order and its line items? This action cannot be undone.">
             @Html.AntiForgeryToken()
             <input type="hidden" name="id" value="@Model.Id" />
-            <button class="admin-btn danger" type="submit">Delete order</button>
+            <input type="hidden" name="search" value="@ViewBag.Search" />
+            <input type="hidden" name="status" value="@ViewBag.Status" />
+            <input type="hidden" name="paymentStatus" value="@ViewBag.PaymentStatus" />
+            <input type="hidden" name="pageNumber" value="@ViewBag.PageNumber" />
+            <button class="admin-btn danger" type="submit"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7" stroke-linecap="round" stroke-linejoin="round"/></svg> Delete order</button>
         </form>
     </div>
 </div>

@@ -23,6 +23,7 @@ public class AdminUsersViewModel
     public int AdminUsers { get; init; }
     public int CustomerUsers { get; init; }
     public int LockedUsers { get; init; }
+    public ShopProject.Web.Models.PaginationInfo Pagination { get; init; } = new();
 }
 
 public class CreateUserViewModel

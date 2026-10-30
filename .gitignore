@@ -24,3 +24,4 @@ Thumbs.db
 ## User-specific ASP.NET files
 # Product uploads are runtime/user content and are not committed.
 wwwroot/uploads/
+ShopProject.Web/App_Data/support-attachments/

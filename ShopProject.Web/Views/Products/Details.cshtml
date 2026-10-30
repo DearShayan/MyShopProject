@@ -1,64 +1,54 @@
 @model ShopProject.Web.Models.ProductDetailsViewModel
 @using ShopProject.Web.Models
-@using System.Text.Json
+@using Microsoft.Extensions.Configuration
+@using ShopProject.Web.Services.Seo
 @{
     ViewData["Title"] = Model.Product.Name;
     var p = Model.Product;
+    var description = string.IsNullOrWhiteSpace(p.Description)
+        ? "A curated pick from the ShopProject gaming catalog with clear stock and straightforward checkout."
+        : p.Description;
+    ViewData["MetaDescription"] = description.Length > 160 ? description[..157] + "..." : description;
+    ViewData["OgType"] = "product";
+    ViewData["CanonicalPath"] = $"/Products/Details/{p.Id}";
+    ViewData["OgImage"] = p.ImageUrl;
+    ViewData["NoIndex"] = false;
     var initial = string.IsNullOrWhiteSpace(p.Name) ? "?" : p.Name[..1].ToUpperInvariant();
     var rounded = Math.Clamp((int)Math.Round(Model.AverageRating, MidpointRounding.AwayFromZero), 0, 5);
     ViewData["ShowQuickAdd"] = false;
 
-    // Generate Product Schema with proper JSON serialization
-    var productSchema = new
+    var configuration = Context.RequestServices.GetRequiredService<IConfiguration>();
+    var baseUrl = StructuredDataBuilder.GetPublicBaseUrl(configuration);
+    var productUrl = baseUrl is null ? null : baseUrl + $"/Products/Details/{p.Id}";
+    var imageUrl = StructuredDataBuilder.AbsoluteImageUrl(p.ImageUrl, baseUrl);
+    if (baseUrl is not null && productUrl is not null)
     {
-        Context = "https://schema.org/",
-        Type = "Product",
-        Name = p.Name,
-        Description = p.Description,
-        Image = string.IsNullOrWhiteSpace(p.ImageUrl) 
-            ? $"{Context.Request.Scheme}://{Context.Request.Host}/images/placeholder.svg"
-            : $"{Context.Request.Scheme}://{Context.Request.Host}{p.ImageUrl}",
-        Brand = new
-        {
-            Type = "Brand",
-            Name = p.Category?.Parent?.Name ?? "ShopProject"
-        },
-        Offers = new
-        {
-            Type = "Offer",
-            Url = $"{Context.Request.Scheme}://{Context.Request.Host}/Products/Details/{p.Id}",
-            PriceCurrency = "USD",
-            Price = p.Price.ToString("F2"),
-            Availability = p.Stock > 0 ? "InStock" : "OutOfStock",
-            Seller = new
-            {
-                Type = "Organization",
-                Name = "ShopProject"
-            }
-        },
-        AggregateRating = Model.Reviews.Count() > 0 ? new
-        {
-            Type = "AggregateRating",
-            RatingValue = Model.AverageRating.ToString("F1"),
-            BestRating = "5",
-            WorstRating = "1",
-            RatingCount = Model.Reviews.Count()
-        } : null
-    };
+        ViewData["StructuredDataJson"] = StructuredDataBuilder.Serialize(
+            StructuredDataBuilder.CreateProduct(p, description, imageUrl, productUrl, StructuredDataBuilder.GetCurrentCurrencyCode(), Model.AverageRating, Model.ReviewCount));
 
-    // Convert property names to camelCase for JSON-LD
-    var schemaJson = System.Text.Json.JsonSerializer.Serialize(productSchema, 
-        new JsonSerializerOptions 
-        { 
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-            DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
-        });
+        var crumbs = new List<(string Name, string Url)> { ("Shop", baseUrl + "/Products") };
+        if (p.Category?.Parent?.Parent is not null)
+        {
+            var root = p.Category.Parent.Parent;
+            var brand = p.Category.Parent;
+            crumbs.Add((root.Name, baseUrl + $"/Products?categoryId={root.Id}"));
+            crumbs.Add((brand.Name, baseUrl + $"/Products?categoryId={root.Id}&brandId={brand.Id}"));
+            crumbs.Add((p.Category.Name, baseUrl + $"/Products?categoryId={root.Id}&brandId={brand.Id}&seriesId={p.Category.Id}"));
+        }
+        else if (p.Category?.Parent is not null)
+        {
+            var root = p.Category.Parent;
+            crumbs.Add((root.Name, baseUrl + $"/Products?categoryId={root.Id}"));
+            crumbs.Add((p.Category.Name, baseUrl + $"/Products?categoryId={root.Id}&brandId={p.Category.Id}"));
+        }
+        else if (p.Category is not null)
+        {
+            crumbs.Add((p.Category.Name, baseUrl + $"/Products?categoryId={p.Category.Id}"));
+        }
+        crumbs.Add((p.Name, productUrl));
+        ViewData["BreadcrumbJsonLd"] = StructuredDataBuilder.Serialize(StructuredDataBuilder.CreateBreadcrumb(crumbs.ToArray()));
+    }
 }
-
-<!-- Product Schema Markup -->
-<script type="application/ld+json">
-@Html.Raw(schemaJson)
-</script>
 
 <section class="sp-page">
     <div class="container">
@@ -94,7 +84,7 @@
                 @if (!string.IsNullOrWhiteSpace(p.ImageUrl))
                 {
                     <button type="button" class="sp-detail-image is-zoomable" data-image-preview="@p.ImageUrl" aria-label="Preview @p.Name">
-                        <img src="@p.ImageUrl" alt="@p.Name" loading="lazy" />
+                        <img src="@p.ImageUrl" alt="@p.Name" width="720" height="540" fetchpriority="high" data-hide-on-error />
                         <span class="sp-detail-zoom-hint">Click to preview</span>
                     </button>
                 }
@@ -125,7 +115,7 @@
                      data-unit-price="@p.Price.ToString(System.Globalization.CultureInfo.InvariantCulture)">
                     @p.Price.ToString("C")
                 </div>
-                <p class="sp-detail-description">@(string.IsNullOrWhiteSpace(p.Description) ? "A curated pick from the ShopProject gaming catalog — clear stock and a simple checkout." : p.Description)</p>
+                <p class="sp-detail-description">@description</p>
 
                 @{
                     var stockLevel = p.Stock <= 0 ? "out"
