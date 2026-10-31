@@ -9,6 +9,12 @@ var mvcBuilder = builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages();
 builder.Services.AddSignalR();
 builder.Services.AddScoped<ShopProject.Web.Services.SupportTicketReadService>();
+builder.Services.AddScoped<ShopProject.Web.Services.ShopBotSettingsStore>();
+builder.Services.AddSingleton<ShopProject.Web.Services.IShopBotRateLimiter, ShopProject.Web.Services.ShopBotRateLimiter>();
+builder.Services.AddHostedService<ShopProject.Web.Services.ShopBotRetentionService>();
+builder.Services.Configure<ShopProject.Web.Services.ShopBotSettings>(builder.Configuration.GetSection("ShopBot"));
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddHttpClient<ShopProject.Web.Services.IShopBotService, ShopProject.Web.Services.OpenAiShopBotService>(client => client.Timeout = TimeSpan.FromSeconds(35));
 if (builder.Environment.IsDevelopment())
 {
     mvcBuilder.AddRazorRuntimeCompilation();

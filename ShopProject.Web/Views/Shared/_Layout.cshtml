@@ -2,6 +2,7 @@
 @using ShopProject.Web.Models
 @using Microsoft.Extensions.Configuration
 @using ShopProject.Web.Services.Seo
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
 @{
     var cart = Context.Session.GetObject<List<CartItem>>("ShoppingCart") ?? new List<CartItem>();
     var cartCount = cart.Sum(x => x.Quantity);
@@ -143,6 +144,21 @@
 
     <main>@RenderBody()</main>
 
+    @if (!Context.Request.Path.StartsWithSegments("/Admin") && !Context.Request.Path.StartsWithSegments("/Identity"))
+    {
+        <section class="shopbot" data-shopbot aria-label="ShopBot AI" hidden>
+            <button class="shopbot-launcher" type="button" data-shopbot-toggle aria-label="Open ShopBot AI">✦</button>
+            <div class="shopbot-panel" role="dialog" aria-label="ShopBot AI" aria-modal="false" hidden>
+                <header><div><strong>ShopBot AI</strong><small data-shopbot-status>Shopping assistant</small></div><button type="button" data-shopbot-close aria-label="Close">×</button></header>
+                <div class="shopbot-messages" data-shopbot-messages aria-live="polite"></div>
+                <div class="shopbot-suggestions" data-shopbot-suggestions></div>
+                <div class="shopbot-handoff" data-shopbot-handoff hidden><button type="button" data-shopbot-ticket>Contact human support</button></div>
+                <form data-shopbot-form><input type="hidden" name="__RequestVerificationToken" value="@Antiforgery.GetAndStoreTokens(Context).RequestToken" /><input type="hidden" name="conversationId" value="0" /><label class="visually-hidden" for="shopbot-input">Message ShopBot</label><input id="shopbot-input" name="message" maxlength="4000" autocomplete="off" placeholder="Ask about products..." required /><button type="submit" aria-label="Send message">↑</button></form>
+                <footer>AI can make mistakes. Check product details before purchase.</footer>
+            </div>
+        </section>
+    }
+
     <footer class="sp-footer">
         <div class="sp-footer-newsletter">
             <div class="container sp-newsletter-inner">
@@ -252,6 +268,11 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    @if (!Context.Request.Path.StartsWithSegments("/Admin") && !Context.Request.Path.StartsWithSegments("/Identity"))
+    {
+        <link rel="stylesheet" href="~/css/shopbot.css" asp-append-version="true" />
+        <script src="~/js/shopbot.js" asp-append-version="true"></script>
+    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

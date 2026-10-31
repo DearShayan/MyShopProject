@@ -1,0 +1,5 @@
+@model dynamic
+@{ ViewData["Title"] = "ShopBot Conversation"; }
+<div class="admin-card"><p>Conversation #@Model.Id · @(Model.UserId ?? "Anonymous") · Updated @Model.UpdatedAt</p>
+@foreach (var message in Model.Messages) { <article style="padding:12px;margin:8px 0;border-radius:8px;background:#f2f4f8"><strong>@message.Role</strong> · @message.CreatedAt<p style="white-space:pre-wrap">@message.Content</p></article> }
+<a asp-action="Index">Back to ShopBot</a></div>
