@@ -458,6 +458,107 @@ namespace ShopProject.Web.Migrations
                     b.ToTable("ProductReviews");
                 });
 
+            modelBuilder.Entity("ShopProject.Web.Models.ShopBotAdminSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AnonymousRetentionDays")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AuthenticatedRetentionDays")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("MaxMessageLength")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("RateLimitPerMinute")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SuggestedQuestionsJson")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ShopBotAdminSettings");
+                });
+
+            modelBuilder.Entity("ShopProject.Web.Models.ShopBotConversation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AnonymousKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AnonymousKey");
+
+                    b.HasIndex("UserId", "UpdatedAt");
+
+                    b.ToTable("ShopBotConversations");
+                });
+
+            modelBuilder.Entity("ShopProject.Web.Models.ShopBotMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<int>("ConversationId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConversationId", "CreatedAt");
+
+                    b.ToTable("ShopBotMessages");
+                });
+
             modelBuilder.Entity("ShopProject.Web.Models.SupportTicket", b =>
                 {
                     b.Property<int>("Id")
@@ -750,6 +851,17 @@ namespace ShopProject.Web.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("ShopProject.Web.Models.ShopBotMessage", b =>
+                {
+                    b.HasOne("ShopProject.Web.Models.ShopBotConversation", "Conversation")
+                        .WithMany("Messages")
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Conversation");
+                });
+
             modelBuilder.Entity("ShopProject.Web.Models.SupportTicket", b =>
                 {
                     b.HasOne("ShopProject.Web.Data.ApplicationUser", "Customer")
@@ -844,6 +956,11 @@ namespace ShopProject.Web.Migrations
                     b.Navigation("Reviews");
 
                     b.Navigation("WishlistItems");
+                });
+
+            modelBuilder.Entity("ShopProject.Web.Models.ShopBotConversation", b =>
+                {
+                    b.Navigation("Messages");
                 });
 
             modelBuilder.Entity("ShopProject.Web.Models.SupportTicket", b =>

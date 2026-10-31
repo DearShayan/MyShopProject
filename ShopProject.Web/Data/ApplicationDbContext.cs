@@ -21,10 +21,18 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<SupportTicketMessage> SupportTicketMessages => Set<SupportTicketMessage>();
     public DbSet<SupportTicketAttachment> SupportTicketAttachments => Set<SupportTicketAttachment>();
     public DbSet<SupportTicketMessageReadState> SupportTicketMessageReadStates => Set<SupportTicketMessageReadState>();
+    public DbSet<ShopBotConversation> ShopBotConversations => Set<ShopBotConversation>();
+    public DbSet<ShopBotMessage> ShopBotMessages => Set<ShopBotMessage>();
+    public DbSet<ShopBotAdminSettings> ShopBotAdminSettings => Set<ShopBotAdminSettings>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.Entity<ShopBotConversation>().HasIndex(c => new { c.UserId, c.UpdatedAt });
+        builder.Entity<ShopBotConversation>().HasIndex(c => c.AnonymousKey);
+        builder.Entity<ShopBotConversation>().HasMany(c => c.Messages).WithOne(m => m.Conversation).HasForeignKey(m => m.ConversationId).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<ShopBotMessage>().HasIndex(m => new { m.ConversationId, m.CreatedAt });
 
         builder.Entity<Product>()
             .Property(p => p.Price)

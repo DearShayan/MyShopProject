@@ -1,0 +1,15 @@
+@model ShopProject.Web.Models.ShopBotAdminSettingsViewModel
+@{ ViewData["Title"] = "ShopBot AI"; }
+<div class="admin-card"><form asp-action="Save" method="post"><div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <label><input asp-for="Enabled" /> Enable ShopBot</label>
+    <div class="mb-3"><label asp-for="Model"></label><input asp-for="Model" class="form-control" /></div>
+    <div class="mb-3"><label asp-for="SuggestedQuestions"></label><textarea asp-for="SuggestedQuestions" class="form-control" rows="4"></textarea><small>One question per line, up to 10.</small></div>
+    <div class="mb-3"><label asp-for="MaxMessageLength"></label><input asp-for="MaxMessageLength" class="form-control" /><span asp-validation-for="MaxMessageLength"></span></div>
+    <div class="mb-3"><label asp-for="RateLimitPerMinute"></label><input asp-for="RateLimitPerMinute" class="form-control" /><span asp-validation-for="RateLimitPerMinute"></span></div>
+    <div class="mb-3"><label asp-for="AnonymousRetentionDays"></label><input asp-for="AnonymousRetentionDays" class="form-control" /></div>
+    <div class="mb-3"><label asp-for="AuthenticatedRetentionDays"></label><input asp-for="AuthenticatedRetentionDays" class="form-control" /></div>
+    <p>Provider key: @(Model.ProviderConfigured ? "Configured" : "Missing; set OpenAI__ApiKey in the server environment.")</p><button class="btn btn-primary" type="submit">Save settings</button>
+</form></div>
+<div class="admin-card"><h2>Usage</h2><p>Conversations: @ViewBag.TotalConversations · Messages: @ViewBag.TotalMessages · Messages today: @ViewBag.MessagesToday</p><h3>Recent conversations</h3><div class="table-responsive"><table class="table"><thead><tr><th>ID</th><th>Owner</th><th>Messages</th><th>Updated</th><th></th></tr></thead><tbody>
+@foreach (var conversation in ViewBag.Recent) { <tr><td>@conversation.Id</td><td>@(conversation.UserId ?? "Anonymous")</td><td>@conversation.MessageCount</td><td>@conversation.UpdatedAt</td><td><a asp-action="Conversation" asp-route-id="@conversation.Id">Review</a></td></tr> }
+</tbody></table></div></div>
