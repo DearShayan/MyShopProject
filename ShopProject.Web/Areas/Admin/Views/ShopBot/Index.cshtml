@@ -1,15 +1,178 @@
 @model ShopProject.Web.Models.ShopBotAdminSettingsViewModel
-@{ ViewData["Title"] = "ShopBot AI"; }
-<div class="admin-card"><form asp-action="Save" method="post"><div asp-validation-summary="ModelOnly" class="text-danger"></div>
-    <label><input asp-for="Enabled" /> Enable ShopBot</label>
-    <div class="mb-3"><label asp-for="Model"></label><input asp-for="Model" class="form-control" /></div>
-    <div class="mb-3"><label asp-for="SuggestedQuestions"></label><textarea asp-for="SuggestedQuestions" class="form-control" rows="4"></textarea><small>One question per line, up to 10.</small></div>
-    <div class="mb-3"><label asp-for="MaxMessageLength"></label><input asp-for="MaxMessageLength" class="form-control" /><span asp-validation-for="MaxMessageLength"></span></div>
-    <div class="mb-3"><label asp-for="RateLimitPerMinute"></label><input asp-for="RateLimitPerMinute" class="form-control" /><span asp-validation-for="RateLimitPerMinute"></span></div>
-    <div class="mb-3"><label asp-for="AnonymousRetentionDays"></label><input asp-for="AnonymousRetentionDays" class="form-control" /></div>
-    <div class="mb-3"><label asp-for="AuthenticatedRetentionDays"></label><input asp-for="AuthenticatedRetentionDays" class="form-control" /></div>
-    <p>Provider key: @(Model.ProviderConfigured ? "Configured" : "Missing; set OpenAI__ApiKey in the server environment.")</p><button class="btn btn-primary" type="submit">Save settings</button>
-</form></div>
-<div class="admin-card"><h2>Usage</h2><p>Conversations: @ViewBag.TotalConversations · Messages: @ViewBag.TotalMessages · Messages today: @ViewBag.MessagesToday</p><h3>Recent conversations</h3><div class="table-responsive"><table class="table"><thead><tr><th>ID</th><th>Owner</th><th>Messages</th><th>Updated</th><th></th></tr></thead><tbody>
-@foreach (var conversation in ViewBag.Recent) { <tr><td>@conversation.Id</td><td>@(conversation.UserId ?? "Anonymous")</td><td>@conversation.MessageCount</td><td>@conversation.UpdatedAt</td><td><a asp-action="Conversation" asp-route-id="@conversation.Id">Review</a></td></tr> }
-</tbody></table></div></div>
+@{
+    ViewData["Title"] = "ShopBot AI";
+    var recentConversations = (IEnumerable<dynamic>)ViewBag.Recent;
+}
+
+<div class="shopbot-page">
+    <header class="shopbot-hero">
+        <div class="shopbot-hero-copy">
+            <span class="admin-kicker">AI assistant</span>
+            <h2>ShopBot AI</h2>
+            <p>Configure your store assistant and keep an eye on customer conversations.</p>
+        </div>
+        <span class="shopbot-status @(Model.Enabled ? "is-enabled" : "is-disabled")" role="status">
+            <span aria-hidden="true"></span>@(Model.Enabled ? "Enabled" : "Disabled")
+        </span>
+        <div class="shopbot-hero-mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none"><path d="M24 5v5M12 11l3.5 3.5M36 11l-3.5 3.5M10 23H5m38 0h-5M13 41l3-5m19 5-3-5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M24 14c-7 0-12 4.7-12 11v9h24v-9c0-6.3-5-11-12-11Z" stroke="currentColor" stroke-width="2"/><circle cx="19" cy="25" r="1.6" fill="currentColor"/><circle cx="29" cy="25" r="1.6" fill="currentColor"/><path d="M20 30c2.4 2 5.6 2 8 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+    </header>
+
+    <div class="shopbot-layout">
+        <section class="shopbot-panel shopbot-settings" aria-labelledby="shopbot-settings-title">
+            <div class="shopbot-section-head">
+                <div>
+                    <span class="admin-kicker">Configuration</span>
+                    <h3 id="shopbot-settings-title">Assistant settings</h3>
+                    <p>Set how ShopBot responds and manages conversation history.</p>
+                </div>
+            </div>
+
+            <form asp-action="Save" method="post" class="shopbot-form">
+                <div asp-validation-summary="ModelOnly" class="shopbot-validation-summary" role="alert"></div>
+
+                <label class="shopbot-toggle-row" for="Enabled">
+                    <span class="shopbot-toggle-copy">
+                        <strong>Enable ShopBot</strong>
+                        <small>Allow customers to get help from the AI assistant.</small>
+                    </span>
+                    <span class="shopbot-switch">
+                        <input asp-for="Enabled" aria-describedby="shopbot-enabled-help" />
+                        <span aria-hidden="true"></span>
+                    </span>
+                    <span id="shopbot-enabled-help" class="sr-only">Turn the customer-facing ShopBot assistant on or off.</span>
+                </label>
+
+                <div class="shopbot-fields">
+                    <div class="shopbot-field">
+                        <label asp-for="Model">AI model</label>
+                        <input asp-for="Model" class="form-control" autocomplete="off" />
+                        <small>The model identifier used to generate assistant replies.</small>
+                        <span asp-validation-for="Model" class="field-validation"></span>
+                    </div>
+                    <div class="shopbot-field shopbot-field-wide">
+                        <label asp-for="SuggestedQuestions">Suggested questions</label>
+                        <textarea asp-for="SuggestedQuestions" class="form-control" rows="5" aria-describedby="questions-help"></textarea>
+                        <small id="questions-help">Add one question per line. Up to 10 questions, with a maximum of 200 characters each.</small>
+                        <span asp-validation-for="SuggestedQuestions" class="field-validation"></span>
+                    </div>
+                    <div class="shopbot-field">
+                        <label asp-for="MaxMessageLength">Maximum message length</label>
+                        <div class="shopbot-input-suffix"><input asp-for="MaxMessageLength" class="form-control" inputmode="numeric" /><span>characters</span></div>
+                        <small>Maximum customer message size accepted.</small>
+                        <span asp-validation-for="MaxMessageLength" class="field-validation"></span>
+                    </div>
+                    <div class="shopbot-field">
+                        <label asp-for="RateLimitPerMinute">Rate limit</label>
+                        <div class="shopbot-input-suffix"><input asp-for="RateLimitPerMinute" class="form-control" inputmode="numeric" /><span>per minute</span></div>
+                        <small>Messages allowed per visitor each minute.</small>
+                        <span asp-validation-for="RateLimitPerMinute" class="field-validation"></span>
+                    </div>
+                    <div class="shopbot-field">
+                        <label asp-for="AnonymousRetentionDays">Anonymous conversation retention</label>
+                        <div class="shopbot-input-suffix"><input asp-for="AnonymousRetentionDays" class="form-control" inputmode="numeric" /><span>days</span></div>
+                        <small>How long anonymous conversations are retained.</small>
+                        <span asp-validation-for="AnonymousRetentionDays" class="field-validation"></span>
+                    </div>
+                    <div class="shopbot-field">
+                        <label asp-for="AuthenticatedRetentionDays">Customer conversation retention</label>
+                        <div class="shopbot-input-suffix"><input asp-for="AuthenticatedRetentionDays" class="form-control" inputmode="numeric" /><span>days</span></div>
+                        <small>How long signed-in customers' conversations are retained.</small>
+                        <span asp-validation-for="AuthenticatedRetentionDays" class="field-validation"></span>
+                    </div>
+                </div>
+
+                <div class="shopbot-form-footer">
+                    <p>Changes take effect after you save.</p>
+                    <button class="admin-btn primary" type="submit">
+                        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 3h10l3 3v11H3V3h1Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M6 3v5h7V3M6 17v-6h8v6" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                        Save settings
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <aside class="shopbot-side-column">
+            <section class="shopbot-provider @(Model.ProviderConfigured ? "is-configured" : "is-missing")" role="status" aria-live="polite">
+                <span class="shopbot-provider-icon" aria-hidden="true">
+                    @if (Model.ProviderConfigured) { <svg viewBox="0 0 24 24" fill="none"><path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> }
+                    else { <svg viewBox="0 0 24 24" fill="none"><path d="M12 8v5m0 3h.01M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3l-7.5-13.1a2 2 0 0 0-3.4 0Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> }
+                </span>
+                <div>
+                    <strong>@(Model.ProviderConfigured ? "AI provider connected" : "API key required")</strong>
+                    @if (Model.ProviderConfigured)
+                    {
+                        <p>The provider is configured and ready to serve requests.</p>
+                    }
+                    else
+                    {
+                        <p>Set the <code>OpenAI__ApiKey</code> server environment variable to connect the AI provider. Keep the key private.</p>
+                    }
+                </div>
+            </section>
+
+            <section class="shopbot-panel shopbot-usage" aria-labelledby="shopbot-usage-title">
+                <div class="shopbot-section-head">
+                    <div>
+                        <span class="admin-kicker">Activity</span>
+                        <h3 id="shopbot-usage-title">Usage overview</h3>
+                    </div>
+                </div>
+                <div class="shopbot-stat-list">
+                    <article class="shopbot-stat">
+                        <span class="shopbot-stat-icon purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5h-6l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5v-8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 8h8M8 11h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+                        <div><small>Total conversations</small><strong>@ViewBag.TotalConversations</strong><span>All recorded conversations</span></div>
+                    </article>
+                    <article class="shopbot-stat">
+                        <span class="shopbot-stat-icon blue" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5h-6l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5v-8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 8h8M8 11h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+                        <div><small>Total messages</small><strong>@ViewBag.TotalMessages</strong><span>Across all conversations</span></div>
+                    </article>
+                    <article class="shopbot-stat">
+                        <span class="shopbot-stat-icon green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="12" r="5" stroke="currentColor" stroke-width="1.7"/></svg></span>
+                        <div><small>Messages today</small><strong>@ViewBag.MessagesToday</strong><span>Since midnight UTC</span></div>
+                    </article>
+                </div>
+            </section>
+        </aside>
+    </div>
+
+    <section class="shopbot-panel shopbot-conversations" aria-labelledby="shopbot-conversations-title">
+        <div class="shopbot-section-head shopbot-conversations-head">
+            <div>
+                <span class="admin-kicker">Customer activity</span>
+                <h3 id="shopbot-conversations-title">Recent conversations</h3>
+                <p>Review the latest conversations handled by ShopBot.</p>
+            </div>
+            <span class="shopbot-count">Latest 100</span>
+        </div>
+        @if (!recentConversations.Any())
+        {
+            <div class="shopbot-empty">
+                <span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5h-6l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5v-8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span>
+                <strong>No conversations yet</strong>
+                <p>New customer conversations will appear here.</p>
+            </div>
+        }
+        else
+        {
+            <div class="shopbot-table-wrap">
+                <table class="shopbot-table">
+                    <thead><tr><th scope="col">Conversation ID</th><th scope="col">Owner</th><th scope="col">Message count</th><th scope="col">Last updated</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+                    <tbody>
+                    @foreach (var conversation in recentConversations)
+                    {
+                        <tr>
+                            <td><span class="shopbot-conversation-id">#@conversation.Id</span></td>
+                            <td>@(conversation.UserId ?? "Anonymous")</td>
+                            <td><span class="shopbot-message-count">@conversation.MessageCount</span></td>
+                            <td><time datetime="@(((DateTime)conversation.UpdatedAt).ToString("O"))">@(((DateTime)conversation.UpdatedAt).ToLocalTime().ToString("dd MMM yyyy, HH:mm"))</time></td>
+                            <td class="shopbot-action-cell"><a class="shopbot-review-link" asp-action="Conversation" asp-route-id="@conversation.Id">Review <span aria-hidden="true">→</span></a></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>
