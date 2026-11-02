@@ -4,7 +4,7 @@ namespace ShopProject.Web.Models;
 
 public class ShopBotAdminSettings
 {
-    public int Id { get; set; } = 1;
+    public int Id { get; set; }
     public bool Enabled { get; set; } = true;
     [MaxLength(100)] public string Model { get; set; } = "gpt-4o-mini";
     [MaxLength(2000)] public string SuggestedQuestionsJson { get; set; } = "[]";
