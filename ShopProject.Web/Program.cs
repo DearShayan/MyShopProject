@@ -5,6 +5,18 @@ using ShopProject.Web.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
+if (builder.Environment.IsDevelopment())
+{
+    var envFile = Path.Combine(builder.Environment.ContentRootPath, ".env");
+    if (File.Exists(envFile))
+    {
+        DotNetEnv.Env.NoClobber().Load(envFile);
+        // Re-add after loading so ASP.NET Core reads the dotenv values, while
+        // pre-existing process environment variables retain precedence.
+        builder.Configuration.AddEnvironmentVariables();
+    }
+}
+
 var mvcBuilder = builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages();
 builder.Services.AddSignalR();
