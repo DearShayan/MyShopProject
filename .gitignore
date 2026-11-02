@@ -20,6 +20,7 @@ Thumbs.db
 ## Local environment / secrets
 .env
 .env.*
+!.env.example
 
 ## User-specific ASP.NET files
 # Product uploads are runtime/user content and are not committed.
