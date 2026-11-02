@@ -11,7 +11,7 @@ public sealed class ShopBotSettingsStore(ApplicationDbContext db, IOptionsMonito
     public async Task<ShopBotSettings> GetAsync(CancellationToken ct = default)
     {
         var configured = JsonSerializer.Deserialize<ShopBotSettings>(JsonSerializer.Serialize(defaults.CurrentValue))!;
-        var saved = await db.ShopBotAdminSettings.AsNoTracking().FirstOrDefaultAsync(s => s.Id == 1, ct);
+        var saved = await db.ShopBotAdminSettings.AsNoTracking().FirstOrDefaultAsync(ct);
         if (saved is null) return configured;
         configured.Enabled = saved.Enabled;
         configured.Model = saved.Model;
@@ -25,8 +25,8 @@ public sealed class ShopBotSettingsStore(ApplicationDbContext db, IOptionsMonito
 
     public async Task SaveAsync(ShopBotSettings value, CancellationToken ct = default)
     {
-        var saved = await db.ShopBotAdminSettings.FirstOrDefaultAsync(s => s.Id == 1, ct);
-        if (saved is null) db.ShopBotAdminSettings.Add(saved = new ShopBotAdminSettings { Id = 1 });
+        var saved = await db.ShopBotAdminSettings.FirstOrDefaultAsync(ct);
+        if (saved is null) db.ShopBotAdminSettings.Add(saved = new ShopBotAdminSettings());
         saved.Enabled = value.Enabled;
         saved.Model = value.Model;
         saved.SuggestedQuestionsJson = JsonSerializer.Serialize(value.SuggestedQuestions);

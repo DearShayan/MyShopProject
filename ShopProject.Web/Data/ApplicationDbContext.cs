@@ -29,6 +29,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
         base.OnModelCreating(builder);
 
+        builder.Entity<ShopBotAdminSettings>()
+            .Property(s => s.Id)
+            .ValueGeneratedOnAdd();
+
         builder.Entity<ShopBotConversation>().HasIndex(c => new { c.UserId, c.UpdatedAt });
         builder.Entity<ShopBotConversation>().HasIndex(c => c.AnonymousKey);
         builder.Entity<ShopBotConversation>().HasMany(c => c.Messages).WithOne(m => m.Conversation).HasForeignKey(m => m.ConversationId).OnDelete(DeleteBehavior.Cascade);

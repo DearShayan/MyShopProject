@@ -28,6 +28,28 @@ public class ShopBotServiceTests
     }
 
     [Fact]
+    public async Task SettingsStore_CreatesIdentityGeneratedRowAndUpdatesIt()
+    {
+        await using var db = CreateDb(nameof(SettingsStore_CreatesIdentityGeneratedRowAndUpdatesIt));
+        var idProperty = db.Model.FindEntityType(typeof(ShopBotAdminSettings))!.FindProperty(nameof(ShopBotAdminSettings.Id))!;
+        Assert.Equal(Microsoft.EntityFrameworkCore.Metadata.ValueGenerated.OnAdd, idProperty.ValueGenerated);
+
+        var monitor = new Mock<IOptionsMonitor<ShopBotSettings>>();
+        monitor.SetupGet(o => o.CurrentValue).Returns(new ShopBotSettings());
+        var store = new ShopBotSettingsStore(db, monitor.Object);
+
+        await store.SaveAsync(new ShopBotSettings { Model = "first-model" });
+        var created = await db.ShopBotAdminSettings.SingleAsync();
+        Assert.True(created.Id > 0);
+        Assert.Equal("first-model", created.Model);
+
+        await store.SaveAsync(new ShopBotSettings { Model = "updated-model" });
+        var updated = await db.ShopBotAdminSettings.SingleAsync();
+        Assert.Equal(created.Id, updated.Id);
+        Assert.Equal("updated-model", updated.Model);
+    }
+
+    [Fact]
     public async Task Reply_UsesOnlyActiveMatchingCatalogFacts()
     {
         await using var db = CreateDb(nameof(Reply_UsesOnlyActiveMatchingCatalogFacts));
