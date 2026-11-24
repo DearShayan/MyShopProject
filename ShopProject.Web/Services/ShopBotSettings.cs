@@ -3,8 +3,8 @@ namespace ShopProject.Web.Services;
 public class ShopBotSettings
 {
     public bool Enabled { get; set; } = true;
-    public string Model { get; set; } = "gpt-4o-mini";
-    public string BaseUrl { get; set; } = "https://api.openai.com/v1/";
+    public string Model { get; set; } = "zai-org/GLM-5.3-Flash";
+    public string BaseUrl { get; set; } = "https://inference.dahl.global/v1/chat/completions";
     public int MaxMessageLength { get; set; } = 1200;
     public int RateLimitPerMinute { get; set; } = 10;
     public int AnonymousRetentionDays { get; set; } = 30;

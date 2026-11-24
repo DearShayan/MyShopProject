@@ -58,14 +58,86 @@ public class ShopBotServiceTests
         db.Products.AddRange(new Product { Name = "RTX Example", Description = "Gaming GPU", Price = 499.99m, Stock = 3, IsActive = true, Category = category }, new Product { Name = "RTX Hidden", Price = 1m, Stock = 0, IsActive = false, Category = category });
         await db.SaveChangesAsync();
         var handler = new CaptureHandler("{\"choices\":[{\"message\":{\"content\":\"RTX Example costs 499.99 and has 3 in stock.\"}}]}");
-        var settings = new Mock<IOptionsMonitor<ShopBotSettings>>(); settings.SetupGet(o => o.CurrentValue).Returns(new ShopBotSettings());
+        var settings = new Mock<IOptionsMonitor<ShopBotSettings>>(); settings.SetupGet(o => o.CurrentValue).Returns(new ShopBotSettings { BaseUrl = "https://inference.dahl.global/v1/" });
         var store = new ShopBotSettingsStore(db, settings.Object);
-        var service = new OpenAiShopBotService(new HttpClient(handler), db, new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["OpenAI:ApiKey"] = "test-only" }).Build(), store);
+        var service = new OpenAiShopBotService(new HttpClient(handler), db, new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["OpenAI:ApiKey"] = "test-only" }).Build(), store, NullLogger<OpenAiShopBotService>.Instance);
         var result = await service.ReplyAsync("RTX gaming GPU", [], CancellationToken.None);
+        Assert.Equal("https://inference.dahl.global/v1/chat/completions", handler.RequestUri);
+        Assert.Equal("Bearer test-only", handler.Authorization);
+        Assert.Equal("application/json; charset=utf-8", handler.ContentType);
+        Assert.Contains("\"model\":\"zai-org/GLM-5.3-Flash\"", handler.Body);
         Assert.Contains("499.99", handler.Body);
         Assert.Contains("RTX Example", handler.Body);
+        Assert.Contains("\"CategoryType\":\"Graphics\"", GetSystemPrompt(handler));
         Assert.DoesNotContain("RTX Hidden", handler.Body);
         Assert.Contains("499.99", result);
+    }
+
+    [Theory]
+    [InlineData("A normal reply.", "A normal reply.")]
+    [InlineData("Before <think>private thought</think> after.", "Before  after.")]
+    [InlineData("Start <think>first</think> middle <think>second</think> end.", "Start  middle  end.")]
+    [InlineData("Before <ThInK>case-insensitive</tHiNk> after.", "Before  after.")]
+    [InlineData("Visible\n<think>line one\nline two</think>\ntext", "Visible\n\ntext")]
+    public async Task Reply_SanitizesReasoningBlocks(string content, string expected)
+    {
+        var result = await ReplyWithProviderContent(content);
+        Assert.Equal(expected, result);
+        Assert.DoesNotContain("think", result, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("<think>only reasoning</think>")]
+    [InlineData("  <THINK>only reasoning</tHiNk>  ")]
+    public async Task Reply_UsesFallbackWhenOnlyReasoningRemains(string content)
+    {
+        Assert.Equal("I couldn't prepare a response. Please try again.", await ReplyWithProviderContent(content));
+    }
+
+    [Fact]
+    public async Task Reply_CatalogContextMarksStandaloneAndPrebuiltCategoriesAndRequiresEvidenceForStock()
+    {
+        await using var db = CreateDb(nameof(Reply_CatalogContextMarksStandaloneAndPrebuiltCategoriesAndRequiresEvidenceForStock));
+        var gpuRoot = new Category { Name = "GPU" };
+        var pcRoot = new Category { Name = "Gaming PCs" };
+        db.Categories.AddRange(gpuRoot, pcRoot);
+        db.Products.AddRange(
+            new Product { Name = "Standalone GPU", Description = "Catalog description", Price = 200, Stock = 0, IsActive = true, Category = gpuRoot },
+            new Product { Name = "Prebuilt with GPU", Description = "Catalog PC", Price = 1000, Stock = 0, IsActive = true, Category = pcRoot });
+        await db.SaveChangesAsync();
+        var handler = new CaptureHandler("{\"choices\":[{\"message\":{\"content\":\"Catalog checked.\"}}]}");
+        var service = CreateService(db, handler);
+
+        await service.ReplyAsync("GPU computer", [], CancellationToken.None);
+
+        var prompt = GetSystemPrompt(handler);
+        Assert.Contains("\"CategoryType\":\"GPU\"", prompt);
+        Assert.Contains("\"CategoryType\":\"Gaming PCs\"", prompt);
+        Assert.Contains("Report stock only from each matching product's Stock value", prompt);
+        Assert.Contains("Do not present a prebuilt PC as a standalone component", prompt);
+        Assert.DoesNotContain("\"Stock\":1", prompt);
+    }
+
+    private static async Task<string> ReplyWithProviderContent(string content)
+    {
+        await using var db = CreateDb(Guid.NewGuid().ToString());
+        var service = CreateService(db, new CaptureHandler(System.Text.Json.JsonSerializer.Serialize(new { choices = new[] { new { message = new { content } } } })));
+        return await service.ReplyAsync("hello", [], CancellationToken.None);
+    }
+
+    private static OpenAiShopBotService CreateService(ApplicationDbContext db, CaptureHandler handler)
+    {
+        var monitor = new Mock<IOptionsMonitor<ShopBotSettings>>();
+        monitor.SetupGet(o => o.CurrentValue).Returns(new ShopBotSettings());
+        return new OpenAiShopBotService(new HttpClient(handler), db,
+            new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["OpenAI:ApiKey"] = "test-only" }).Build(),
+            new ShopBotSettingsStore(db, monitor.Object), NullLogger<OpenAiShopBotService>.Instance);
+    }
+
+    private static string GetSystemPrompt(CaptureHandler handler)
+    {
+        using var request = System.Text.Json.JsonDocument.Parse(handler.Body);
+        return request.RootElement.GetProperty("messages")[0].GetProperty("content").GetString()!;
     }
 
     [Fact]
@@ -73,7 +145,7 @@ public class ShopBotServiceTests
     {
         await using var db = CreateDb(nameof(Reply_RejectsMissingApiKey));
         var monitor = new Mock<IOptionsMonitor<ShopBotSettings>>(); monitor.SetupGet(o => o.CurrentValue).Returns(new ShopBotSettings());
-        var service = new OpenAiShopBotService(new HttpClient(new CaptureHandler("{}")), db, new ConfigurationBuilder().Build(), new ShopBotSettingsStore(db, monitor.Object));
+        var service = new OpenAiShopBotService(new HttpClient(new CaptureHandler("{}")), db, new ConfigurationBuilder().Build(), new ShopBotSettingsStore(db, monitor.Object), NullLogger<OpenAiShopBotService>.Instance);
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.ReplyAsync("hello", [], CancellationToken.None));
     }
 
@@ -82,8 +154,9 @@ public class ShopBotServiceTests
     {
         await using var db = CreateDb(nameof(Reply_ParsesProviderErrorAsHttpException));
         var monitor = new Mock<IOptionsMonitor<ShopBotSettings>>(); monitor.SetupGet(o => o.CurrentValue).Returns(new ShopBotSettings());
-        var service = new OpenAiShopBotService(new HttpClient(new CaptureHandler("provider failure", HttpStatusCode.TooManyRequests)), db, new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["OpenAI:ApiKey"] = "test-only" }).Build(), new ShopBotSettingsStore(db, monitor.Object));
-        await Assert.ThrowsAsync<HttpRequestException>(() => service.ReplyAsync("hello", [], CancellationToken.None));
+        var service = new OpenAiShopBotService(new HttpClient(new CaptureHandler("{\"error\":{\"message\":\"rate limit reached\"}}", HttpStatusCode.TooManyRequests)), db, new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["OpenAI:ApiKey"] = "test-only" }).Build(), new ShopBotSettingsStore(db, monitor.Object), NullLogger<OpenAiShopBotService>.Instance);
+        var exception = await Assert.ThrowsAsync<HttpRequestException>(() => service.ReplyAsync("hello", [], CancellationToken.None));
+        Assert.Equal(HttpStatusCode.TooManyRequests, exception.StatusCode);
     }
 
     [Fact]
@@ -172,7 +245,7 @@ public class ShopBotServiceTests
         db.Orders.Add(new Order { ApplicationUserId = "customer", CustomerName = "Private Person", Email = "private@example.invalid", Address = "Private street", City = "Secret City", PostalCode = "123", PaymentMethod = "Demo", Status = "Pending" }); await db.SaveChangesAsync();
         var handler = new CaptureHandler("{\"choices\":[{\"message\":{\"content\":\"I cannot access orders.\"}}]}");
         var monitor = new Mock<IOptionsMonitor<ShopBotSettings>>(); monitor.SetupGet(o => o.CurrentValue).Returns(new ShopBotSettings());
-        var service = new OpenAiShopBotService(new HttpClient(handler), db, new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["OpenAI:ApiKey"] = "test-only" }).Build(), new ShopBotSettingsStore(db, monitor.Object));
+        var service = new OpenAiShopBotService(new HttpClient(handler), db, new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["OpenAI:ApiKey"] = "test-only" }).Build(), new ShopBotSettingsStore(db, monitor.Object), NullLogger<OpenAiShopBotService>.Instance);
         await service.ReplyAsync("where is my order", [], CancellationToken.None);
         Assert.DoesNotContain("Private Person", handler.Body); Assert.DoesNotContain("private@example.invalid", handler.Body); Assert.DoesNotContain("Private street", handler.Body);
     }
@@ -192,8 +265,14 @@ public class ShopBotServiceTests
     private sealed class CaptureHandler(string response, HttpStatusCode status = HttpStatusCode.OK) : HttpMessageHandler
     {
         public string Body { get; private set; } = "";
+        public string? RequestUri { get; private set; }
+        public string? Authorization { get; private set; }
+        public string? ContentType { get; private set; }
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
+            RequestUri = request.RequestUri?.ToString();
+            Authorization = request.Headers.Authorization?.ToString();
+            ContentType = request.Content?.Headers.ContentType?.ToString();
             Body = await request.Content!.ReadAsStringAsync(cancellationToken);
             return new HttpResponseMessage(status) { Content = new StringContent(response, Encoding.UTF8, "application/json") };
         }

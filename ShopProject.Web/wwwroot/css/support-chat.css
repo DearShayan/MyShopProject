@@ -26,3 +26,208 @@
 @media(max-width:1220px){.support-workspace{grid-template-columns:minmax(230px,270px) minmax(0,1fr);}.support-details-panel{position:absolute;z-index:5;right:0;top:0;bottom:0;width:min(320px,88vw);border-left:1px solid #e2e6ec;box-shadow:-12px 0 30px #17223518;transform:translateX(105%);transition:transform .2s ease}.support-workspace.details-open .support-details-panel{transform:translateX(0)}.support-details-toggle{display:inline-flex;align-items:center;justify-content:center;min-height:26px;padding:0 8px;border:1px solid #e5e8ed;border-radius:6px;background:#fff;color:#596579;font-size:8px;font-weight:800;cursor:pointer}}
 @media(max-width:900px){.support-page-head{margin-bottom:10px}.support-workspace{height:calc(100dvh - 190px);min-height:480px;grid-template-columns:235px minmax(0,1fr)}.support-conversation-head{align-items:flex-start;flex-direction:column;gap:8px}.support-conversation-badges{justify-content:flex-start}.support-mobile-back{display:inline-flex;color:#6d7888;font-size:9px;font-weight:800}.support-center-panel{min-width:0}}
 @media(max-width:640px){.admin-content:has(.support-page){padding:12px 10px 18px}.support-page-head{padding:0 2px}.support-page-head h2{font-size:20px}.support-page-head p{font-size:9px}.support-workspace{position:relative;height:calc(100dvh - 165px);min-height:410px;grid-template-columns:minmax(0,1fr);border-radius:10px}.support-workspace[data-active-ticket="0"] .support-center-panel,.support-workspace[data-active-ticket]:not([data-active-ticket="0"]) .support-inbox-panel{display:none}.support-inbox-panel{border-right:0}.support-center-panel{grid-column:1}.support-conversation-head{min-height:auto;padding:10px}.support-conversation-title h2{font-size:14px}.support-conversation-badges{gap:5px}.support-workspace-chat .chat-thread{padding:12px 8px}.support-workspace-chat .chat-message{max-width:96%}.support-workspace-chat .chat-composer{padding:8px}.support-workspace-chat .chat-composer-footer{gap:6px}.support-workspace-chat .chat-composer-footer span{display:none}.support-workspace-chat .chat-composer-footer .admin-btn{padding:0 9px}.support-details-panel{width:min(330px,92vw)}}
+
+/* Dark mode for Support Chat & Workspace */
+[data-theme="dark"] .chat-shell {
+  background: #090e1a !important;
+  border-color: rgba(255, 255, 255, .08) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .4) !important;
+}
+[data-theme="dark"] .chat-topline {
+  background: #0c1220 !important;
+  border-color: rgba(255, 255, 255, .08) !important;
+  color: #e2e8f0 !important;
+}
+[data-theme="dark"] .chat-topline [data-connection-status] {
+  color: #94a3b8 !important;
+}
+[data-theme="dark"] .chat-thread {
+  background: #060910 !important;
+}
+[data-theme="dark"] .chat-message header {
+  color: #94a3b8 !important;
+}
+[data-theme="dark"] .chat-message header time {
+  color: #64748b !important;
+}
+[data-theme="dark"] .chat-bubble {
+  background: #151f34 !important;
+  border-color: rgba(255, 255, 255, .1) !important;
+  color: #f1f5f9 !important;
+}
+[data-theme="dark"] .from-customer .chat-bubble {
+  background: rgba(228, 87, 46, .18) !important;
+  border-color: rgba(228, 87, 46, .35) !important;
+  color: #f1f5f9 !important;
+}
+[data-theme="dark"] .chat-avatar {
+  background: #1e293b !important;
+  color: #93c5fd !important;
+}
+[data-theme="dark"] .from-customer .chat-avatar {
+  background: rgba(228, 87, 46, .25) !important;
+  color: #ff8c69 !important;
+}
+[data-theme="dark"] .chat-composer {
+  background: #090e1a !important;
+  border-color: rgba(255, 255, 255, .08) !important;
+}
+[data-theme="dark"] .chat-composer textarea {
+  background: #0c1220 !important;
+  border-color: #1e293b !important;
+  color: #f1f5f9 !important;
+}
+[data-theme="dark"] .chat-composer textarea:focus {
+  border-color: var(--chat-accent, #e4572e) !important;
+  background: #0c1220 !important;
+}
+[data-theme="dark"] .chat-composer-footer {
+  border-color: rgba(255, 255, 255, .08) !important;
+}
+[data-theme="dark"] .chat-attach {
+  color: #cbd5e1 !important;
+}
+[data-theme="dark"] .chat-attach:hover {
+  background: #1e293b !important;
+  color: #fff !important;
+}
+[data-theme="dark"] .chat-closed {
+  background: rgba(34, 197, 94, .12) !important;
+  color: #4ade80 !important;
+  border: 1px solid rgba(34, 197, 94, .25) !important;
+}
+[data-theme="dark"] .chat-closed span {
+  color: #94a3b8 !important;
+}
+[data-theme="dark"] .support-thread-history {
+  background: #151f34 !important;
+  border-color: rgba(255, 255, 255, .1) !important;
+  color: #cbd5e1 !important;
+}
+[data-theme="dark"] .support-thread-history:hover {
+  border-color: var(--chat-accent, #e4572e) !important;
+  color: var(--chat-accent, #e4572e) !important;
+}
+[data-theme="dark"] .chat-unread-marker {
+  background: rgba(228, 87, 46, .25) !important;
+  color: #ff8c69 !important;
+}
+[data-theme="dark"] .support-workspace {
+  background: #0f172a !important;
+  border-color: rgba(255, 255, 255, .08) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45) !important;
+}
+[data-theme="dark"] .support-inbox-panel,
+[data-theme="dark"] .support-center-panel,
+[data-theme="dark"] .support-details-panel {
+  background: #0f172a !important;
+}
+[data-theme="dark"] .support-inbox-panel {
+  border-right-color: rgba(255, 255, 255, .08) !important;
+}
+[data-theme="dark"] .support-details-panel {
+  border-left-color: rgba(255, 255, 255, .08) !important;
+}
+[data-theme="dark"] .support-inbox-title,
+[data-theme="dark"] .support-inbox-filters,
+[data-theme="dark"] .support-conversation-head,
+[data-theme="dark"] .support-customer-card,
+[data-theme="dark"] .support-status-form {
+  border-color: rgba(255, 255, 255, .08) !important;
+}
+[data-theme="dark"] .support-inbox-title h3 {
+  color: #f1f5f9 !important;
+}
+[data-theme="dark"] .support-inbox-title span,
+[data-theme="dark"] .support-live {
+  color: #94a3b8 !important;
+}
+[data-theme="dark"] .support-search {
+  background: #0c1220 !important;
+  border-color: rgba(255, 255, 255, .1) !important;
+  color: #94a3b8 !important;
+}
+[data-theme="dark"] .support-search input {
+  color: #f1f5f9 !important;
+}
+[data-theme="dark"] .support-filter-row select,
+[data-theme="dark"] .support-inbox-filters > select,
+[data-theme="dark"] .support-status-form select {
+  background: #0c1220 !important;
+  border-color: rgba(255, 255, 255, .1) !important;
+  color: #cbd5e1 !important;
+}
+[data-theme="dark"] .support-filter-submit {
+  background: #1e293b !important;
+  color: #cbd5e1 !important;
+}
+[data-theme="dark"] .support-filter-submit:hover {
+  background: #334155 !important;
+  color: #fff !important;
+}
+[data-theme="dark"] .support-ticket-row {
+  border-bottom-color: rgba(255, 255, 255, .06) !important;
+}
+[data-theme="dark"] .support-ticket-row:hover {
+  background: rgba(255, 255, 255, .04) !important;
+}
+[data-theme="dark"] .support-ticket-row.is-selected {
+  background: rgba(228, 87, 46, .15) !important;
+}
+[data-theme="dark"] .support-ticket-row-top strong {
+  color: #f1f5f9 !important;
+}
+[data-theme="dark"] .support-ticket-row-top time,
+[data-theme="dark"] .support-ticket-row-meta > span:first-child {
+  color: #94a3b8 !important;
+}
+[data-theme="dark"] .support-ticket-avatar,
+[data-theme="dark"] .support-customer-avatar {
+  background: #1e293b !important;
+  color: #93c5fd !important;
+}
+[data-theme="dark"] .support-conversation-title h2 {
+  color: #f1f5f9 !important;
+}
+[data-theme="dark"] .support-customer-card strong {
+  color: #f1f5f9 !important;
+}
+[data-theme="dark"] .support-customer-card a {
+  color: #94a3b8 !important;
+}
+[data-theme="dark"] .support-ticket-facts dt {
+  color: #94a3b8 !important;
+}
+[data-theme="dark"] .support-ticket-facts dd {
+  color: #f1f5f9 !important;
+}
+[data-theme="dark"] .support-status-form label {
+  color: #cbd5e1 !important;
+}
+[data-theme="dark"] .support-inbox-total {
+  background: #0f172a !important;
+  border-color: rgba(255, 255, 255, .1) !important;
+  color: #94a3b8 !important;
+}
+[data-theme="dark"] .support-inbox-total strong {
+  color: #f1f5f9 !important;
+}
+[data-theme="dark"] .support-inbox-pages {
+  border-top-color: rgba(255, 255, 255, .08) !important;
+  color: #94a3b8 !important;
+}
+[data-theme="dark"] .support-inbox-pages a {
+  color: #cbd5e1 !important;
+}
+[data-theme="dark"] .support-details-toggle {
+  background: #1e293b !important;
+  border-color: rgba(255, 255, 255, .1) !important;
+  color: #cbd5e1 !important;
+}
+[data-theme="dark"] .admin-ticket-side {
+  background: #0f172a !important;
+  border-color: rgba(255, 255, 255, .08) !important;
+}
+[data-theme="dark"] .admin-ticket-side dd {
+  color: #f1f5f9 !important;
+}
