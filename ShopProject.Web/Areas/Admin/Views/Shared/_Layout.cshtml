@@ -18,6 +18,18 @@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/support-chat.css" asp-append-version="true" />
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem("sp_theme");
+                var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+                var theme = saved || (prefersDark ? "dark" : "light");
+                document.documentElement.setAttribute("data-theme", theme);
+                document.documentElement.setAttribute("data-bs-theme", theme);
+            } catch (e) {}
+        })();
+    </script>
+    <script src="~/js/theme.js" asp-append-version="true"></script>
 </head>
 <body>
 <div class="admin-shell" id="adminShell">
@@ -111,11 +123,17 @@
                     <h1>@ViewData["Title"]</h1>
                 </div>
             </div>
-            <div class="admin-top-user">
-                <div class="admin-avatar">@avatar</div>
-                <div>
-                    <strong>@currentUser</strong>
-                    <span>Administrator</span>
+            <div class="admin-top-right">
+                <button class="admin-theme-toggle" type="button" data-theme-toggle aria-label="Switch theme" title="Switch theme">
+                    <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1Z" stroke-linejoin="round"/></svg>
+                    <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" stroke-linecap="round"/></svg>
+                </button>
+                <div class="admin-top-user">
+                    <div class="admin-avatar">@avatar</div>
+                    <div>
+                        <strong>@currentUser</strong>
+                        <span>Administrator</span>
+                    </div>
                 </div>
             </div>
         </header>

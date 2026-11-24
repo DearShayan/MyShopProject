@@ -1,5 +1,367 @@
-@model dynamic
-@{ ViewData["Title"] = "ShopBot Conversation"; }
-<div class="admin-card"><p>Conversation #@Model.Id · @(Model.UserId ?? "Anonymous") · Updated @Model.UpdatedAt</p>
-@foreach (var message in Model.Messages) { <article style="padding:12px;margin:8px 0;border-radius:8px;background:#f2f4f8"><strong>@message.Role</strong> · @message.CreatedAt<p style="white-space:pre-wrap">@message.Content</p></article> }
-<a asp-action="Index">Back to ShopBot</a></div>
+@model ShopProject.Web.Models.ShopBotConversationDetailsViewModel
+@{
+    ViewData["Title"] = $"Conversation #{Model.Id}";
+    string durationText = Model.Duration.TotalSeconds < 60
+        ? $"{Math.Max(1, (int)Model.Duration.TotalSeconds)}s"
+        : (Model.Duration.TotalHours < 1
+            ? $"{(int)Model.Duration.TotalMinutes}m {Model.Duration.Seconds}s"
+            : $"{(int)Model.Duration.TotalHours}h {Model.Duration.Minutes}m");
+}
+
+@functions {
+    public static (string? think, string content) ParseAiMessage(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return (null, string.Empty);
+        const string openTag = "<think>";
+        const string closeTag = "</think>";
+        var startIdx = text.IndexOf(openTag, StringComparison.OrdinalIgnoreCase);
+        if (startIdx >= 0)
+        {
+            var endIdx = text.IndexOf(closeTag, startIdx + openTag.Length, StringComparison.OrdinalIgnoreCase);
+            if (endIdx > startIdx)
+            {
+                var think = text.Substring(startIdx + openTag.Length, endIdx - (startIdx + openTag.Length)).Trim();
+                var remaining = (text.Substring(0, startIdx) + text.Substring(endIdx + closeTag.Length)).Trim();
+                return (think, remaining);
+            }
+        }
+        return (null, text);
+    }
+}
+
+<div class="admin-page shopbot-convo-page">
+    <header class="admin-page-hero compact">
+        <div>
+            <span class="adash-kicker">SHOPBOT AI / CONVERSATION #@Model.Id</span>
+            <h2>Conversation #@Model.Id</h2>
+            <p>
+                @if (Model.IsAdmin)
+                {
+                    <span class="shopbot-user-badge admin">
+                        <svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 2 3 5v6c0 5 7 7 7 7s7-2 7-7V5l-7-3Z"/><path d="m7 10 2 2 4-4" stroke-linecap="round"/></svg>
+                        Admin: <strong>@Model.DisplayUser</strong>
+                    </span>
+                }
+                else if (Model.IsRegisteredUser)
+                {
+                    <span class="shopbot-user-badge customer">
+                        <svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"/><path d="M3 18a7 7 0 0 1 14 0" stroke-linecap="round"/></svg>
+                        Customer: <strong>@Model.DisplayUser</strong>
+                    </span>
+                }
+                else
+                {
+                    <span class="shopbot-user-badge guest">
+                        <svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 7v3l2 2" stroke-linecap="round"/></svg>
+                        Guest Session
+                    </span>
+                }
+                <span> · Started @Model.CreatedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</span>
+                <span> · Last active @Model.UpdatedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</span>
+                <span> · Duration: @durationText</span>
+            </p>
+        </div>
+        <div class="admin-hero-actions">
+            <a class="admin-btn soft" asp-action="Index">
+                <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m12 15-5-5 5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Back to ShopBot
+            </a>
+            <form asp-action="DeleteConversation" method="post" data-delete-modal data-record-name="Conversation #@Model.Id" data-confirm="Permanently delete conversation #@Model.Id and its logged messages? This action cannot be undone.">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <button class="admin-btn danger" type="submit">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    Delete conversation
+                </button>
+            </form>
+        </div>
+    </header>
+
+    <div class="shopbot-convo-stats">
+        <article class="shopbot-convo-stat">
+            <span class="shopbot-convo-stat-ico purple" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5h-6l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5v-8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 8h8M8 11h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </span>
+            <div>
+                <small>Total messages</small>
+                <strong>@Model.TotalMessages</strong>
+            </div>
+        </article>
+        <article class="shopbot-convo-stat">
+            <span class="shopbot-convo-stat-ico @(Model.IsAdmin ? "orange" : "blue")" aria-hidden="true">
+                @if (Model.IsAdmin)
+                {
+                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 2 3 5v6c0 5 7 7 7 7s7-2 7-7V5l-7-3Z"/><path d="m7 10 2 2 4-4" stroke-linecap="round"/></svg>
+                }
+                else
+                {
+                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"/><path d="M3 18a7 7 0 0 1 14 0" stroke-linecap="round"/></svg>
+                }
+            </span>
+            <div>
+                <small>User inquiries</small>
+                <strong>@Model.UserMessagesCount</strong>
+            </div>
+        </article>
+        <article class="shopbot-convo-stat">
+            <span class="shopbot-convo-stat-ico purple" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="7" width="16" height="13" rx="3"/><path d="M12 4v3M9 12h.01M15 12h.01M9 16h6M2.5 11v5M21.5 11v5"/><circle cx="12" cy="4" r="1" fill="currentColor"/></svg>
+            </span>
+            <div>
+                <small>AI responses</small>
+                <strong>@Model.BotMessagesCount</strong>
+            </div>
+        </article>
+        <article class="shopbot-convo-stat">
+            <span class="shopbot-convo-stat-ico green" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <div>
+                <small>Session duration</small>
+                <strong>@durationText</strong>
+            </div>
+        </article>
+    </div>
+
+    <div class="admin-detail-grid">
+        <main class="shopbot-transcript-card" aria-labelledby="transcript-heading">
+            <div class="shopbot-transcript-head">
+                <div class="shopbot-transcript-head-left">
+                    <span class="shopbot-convo-stat-ico purple" style="width:30px;height:30px;border-radius:8px;" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5h-6l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5v-8Z" stroke-linejoin="round"/><path d="M8 8h8M8 11h5" stroke-linecap="round"/></svg>
+                    </span>
+                    <div>
+                        <h3 id="transcript-heading">Conversation Transcript</h3>
+                    </div>
+                </div>
+                <div class="shopbot-transcript-head-actions">
+                    @if (Model.Messages.Any())
+                    {
+                        <button type="button" class="admin-btn soft" id="copyTranscriptBtn" data-transcript-copy>
+                            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                            <span>Copy transcript</span>
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <div class="shopbot-transcript-thread" id="transcriptThread" role="log" aria-label="Conversation messages">
+                @if (!Model.Messages.Any())
+                {
+                    <div class="shopbot-empty">
+                        <span aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5h-6l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5v-8Z" stroke-linejoin="round"/></svg>
+                        </span>
+                        <strong>No messages recorded</strong>
+                        <p>This conversation has no recorded messages.</p>
+                    </div>
+                }
+                else
+                {
+                    @foreach (var message in Model.Messages)
+                    {
+                        if (message.IsUser)
+                        {
+                            <article class="shopbot-msg-row from-user" id="msg-@message.Id" data-sender="@Model.DisplayUser" data-timestamp="@message.CreatedAt.ToLocalTime().ToString("HH:mm:ss")">
+                                <div class="shopbot-msg-avatar @(Model.IsAdmin ? "admin-avatar" : "")" title="@Model.DisplayUser (@Model.RoleDisplay)" aria-hidden="true">
+                                    @if (Model.IsAdmin)
+                                    {
+                                        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 2 3 5v6c0 5 7 7 7 7s7-2 7-7V5l-7-3Z"/><path d="m7 10 2 2 4-4" stroke-linecap="round"/></svg>
+                                    }
+                                    else
+                                    {
+                                        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"/><path d="M3 18a7 7 0 0 1 14 0" stroke-linecap="round"/></svg>
+                                    }
+                                </div>
+                                <div class="shopbot-msg-main">
+                                    <header class="shopbot-msg-meta">
+                                        <time datetime="@message.CreatedAt.ToString("O")">@message.CreatedAt.ToLocalTime().ToString("HH:mm:ss · dd MMM yyyy")</time>
+                                        <strong>@Model.DisplayUser</strong>
+                                        <span class="shopbot-role-pill @(Model.IsAdmin ? "admin" : (Model.IsRegisteredUser ? "user" : "guest"))">@Model.RoleBadgeText</span>
+                                    </header>
+                                    <div class="shopbot-msg-bubble">@message.Content</div>
+                                    <footer class="shopbot-msg-actions">
+                                        <button type="button" class="shopbot-copy-btn" data-copy-text="@message.Content" title="Copy text">
+                                            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                                            <span>Copy</span>
+                                        </button>
+                                    </footer>
+                                </div>
+                            </article>
+                        }
+                        else if (message.IsAssistant)
+                        {
+                            var (thought, cleanReply) = ParseAiMessage(message.Content);
+                            <article class="shopbot-msg-row from-assistant" id="msg-@message.Id" data-sender="ShopBot AI" data-timestamp="@message.CreatedAt.ToLocalTime().ToString("HH:mm:ss")">
+                                <div class="shopbot-msg-avatar" title="ShopBot AI" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="7" width="16" height="13" rx="3"/><path d="M12 4v3M9 12h.01M15 12h.01M9 16h6M2.5 11v5M21.5 11v5"/><circle cx="12" cy="4" r="1" fill="currentColor"/></svg>
+                                </div>
+                                <div class="shopbot-msg-main">
+                                    <header class="shopbot-msg-meta">
+                                        <span class="shopbot-role-pill ai">ShopBot AI</span>
+                                        <strong>ShopBot</strong>
+                                        <time datetime="@message.CreatedAt.ToString("O")">@message.CreatedAt.ToLocalTime().ToString("HH:mm:ss · dd MMM yyyy")</time>
+                                    </header>
+                                    <div class="shopbot-msg-bubble">
+                                        @if (!string.IsNullOrWhiteSpace(thought))
+                                        {
+                                            <details class="shopbot-thinking">
+                                                <summary>
+                                                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+                                                    AI Reasoning (think)
+                                                </summary>
+                                                <div class="shopbot-thinking-content">@thought</div>
+                                            </details>
+                                        }
+                                        <div class="shopbot-bubble-text">@cleanReply</div>
+                                    </div>
+                                    <footer class="shopbot-msg-actions">
+                                        <button type="button" class="shopbot-copy-btn" data-copy-text="@cleanReply" title="Copy text">
+                                            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                                            <span>Copy</span>
+                                        </button>
+                                    </footer>
+                                </div>
+                            </article>
+                        }
+                        else
+                        {
+                            <div class="shopbot-msg-row from-system" data-sender="System">
+                                <div class="shopbot-system-notice">
+                                    <span class="shopbot-role-pill system">@message.Role</span>
+                                    <span class="shopbot-system-content">@message.Content</span>
+                                    <time datetime="@message.CreatedAt.ToString("O")">@message.CreatedAt.ToLocalTime().ToString("HH:mm:ss")</time>
+                                </div>
+                            </div>
+                        }
+                    }
+                }
+            </div>
+        </main>
+
+        <aside class="admin-summary-card">
+            <span class="adash-kicker">SESSION &amp; AUDIT DETAILS</span>
+            <div class="summary-total">
+                <small>Session Activity</small>
+                <strong>#@Model.Id</strong>
+            </div>
+
+            <div class="summary-row">
+                <span>User Role</span>
+                <strong>
+                    <span class="role-pill @(Model.IsAdmin ? "admin" : (Model.IsRegisteredUser ? "customer" : "guest"))">
+                        @Model.RoleDisplay
+                    </span>
+                </strong>
+            </div>
+
+            <div class="summary-row block">
+                <span>User Account</span>
+                <strong>@Model.DisplayUser</strong>
+                @if (Model.IsRegisteredUser && !string.IsNullOrWhiteSpace(Model.UserId))
+                {
+                    <small style="word-break:break-all">ID: @Model.UserId</small>
+                }
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.AnonymousKey))
+            {
+                <div class="summary-row block">
+                    <span>Session Key</span>
+                    <strong style="font-family:monospace;font-size:10px;word-break:break-all" title="@Model.AnonymousKey">
+                        @(Model.AnonymousKey.Length > 20 ? Model.AnonymousKey[..20] + "…" : Model.AnonymousKey)
+                    </strong>
+                </div>
+            }
+
+            <hr />
+
+            <div class="summary-row">
+                <span>AI Model</span>
+                <strong>@(Model.ActiveModel ?? "Standard")</strong>
+            </div>
+
+            <div class="summary-row">
+                <span>Started</span>
+                <strong>@Model.CreatedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</strong>
+            </div>
+
+            <div class="summary-row">
+                <span>Last Activity</span>
+                <strong>@Model.UpdatedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</strong>
+            </div>
+
+            <div class="summary-row">
+                <span>Duration</span>
+                <strong>@durationText</strong>
+            </div>
+
+            <div class="summary-row">
+                <span>Total Messages</span>
+                <strong>@Model.TotalMessages (@Model.UserMessagesCount in / @Model.BotMessagesCount out)</strong>
+            </div>
+
+            <hr />
+
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">
+                <a class="admin-btn soft" asp-action="Index" style="width:100%;text-align:center">← All conversations</a>
+            </div>
+        </aside>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            // Copy single message text
+            document.querySelectorAll("[data-copy-text]").forEach(function (button) {
+                button.addEventListener("click", function () {
+                    var text = this.getAttribute("data-copy-text") || "";
+                    var label = this.querySelector("span");
+                    var originalText = label ? label.textContent : "Copy";
+                    navigator.clipboard.writeText(text).then(function () {
+                        if (label) label.textContent = "Copied!";
+                        button.classList.add("copied");
+                        setTimeout(function () {
+                            if (label) label.textContent = originalText;
+                            button.classList.remove("copied");
+                        }, 2000);
+                    });
+                });
+            });
+
+            // Copy full transcript
+            var transcriptBtn = document.getElementById("copyTranscriptBtn");
+            if (transcriptBtn) {
+                transcriptBtn.addEventListener("click", function () {
+                    var messages = [];
+                    document.querySelectorAll(".shopbot-transcript-thread .shopbot-msg-row").forEach(function (row) {
+                        var sender = row.getAttribute("data-sender") || "Unknown";
+                        var time = row.getAttribute("data-timestamp") || "";
+                        var bubble = row.querySelector(".shopbot-bubble-text, .shopbot-msg-bubble, .shopbot-system-content");
+                        var text = bubble ? bubble.textContent.trim() : "";
+                        if (text) {
+                            messages.push("[" + time + "] " + sender + ":\n" + text);
+                        }
+                    });
+
+                    var fullTranscript = "ShopBot Conversation #" + @Model.Id + "\n" +
+                        "Started: " + "@Model.CreatedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm:ss")" + "\n" +
+                        "User: " + "@Model.DisplayUser" + " (" + "@Model.RoleDisplay" + ")\n" +
+                        "----------------------------------------\n\n" +
+                        messages.join("\n\n");
+
+                    var label = transcriptBtn.querySelector("span");
+                    var originalText = label ? label.textContent : "Copy transcript";
+
+                    navigator.clipboard.writeText(fullTranscript).then(function () {
+                        if (label) label.textContent = "Transcript copied!";
+                        setTimeout(function () {
+                            if (label) label.textContent = originalText;
+                        }, 2500);
+                    });
+                });
+            }
+        });
+    </script>
+}
