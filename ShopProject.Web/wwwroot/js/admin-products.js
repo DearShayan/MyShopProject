@@ -39,19 +39,40 @@ const initializeAdminProductEditor = () => {
         else showEmpty();
     };
 
+    const isSafeImageUrl = (src) => {
+        if (typeof src !== "string") return false;
+        const trimmed = src.trim();
+        if (!trimmed) return false;
+        if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return true;
+        if (trimmed.startsWith("blob:") || /^data:image\/(png|jpeg|jpg|webp|gif);/i.test(trimmed)) return true;
+        try {
+            const parsed = new URL(trimmed, window.location.origin);
+            return parsed.protocol === "https:" || parsed.protocol === "http:";
+        } catch {
+            return false;
+        }
+    };
+
     const openLightbox = (src, alt = "Product image preview") => {
-        if (!src) return;
+        if (!isSafeImageUrl(src)) return;
 
         const existing = document.querySelector(".admin-lightbox");
         existing?.remove();
 
         const lightbox = document.createElement("div");
         lightbox.className = "admin-lightbox";
-        lightbox.innerHTML = `
-            <button type="button" class="admin-lightbox-close" aria-label="Close preview">×</button>
-            <figure class="admin-lightbox-figure">
-                <img src="${src}" alt="${alt.replace(/"/g, "&quot;")}" />
-            </figure>`;
+        const closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.className = "admin-lightbox-close";
+        closeBtn.setAttribute("aria-label", "Close preview");
+        closeBtn.textContent = "×";
+        const figure = document.createElement("figure");
+        figure.className = "admin-lightbox-figure";
+        const img = document.createElement("img");
+        img.src = src;
+        img.alt = String(alt || "Product image preview");
+        figure.appendChild(img);
+        lightbox.append(closeBtn, figure);
         document.body.appendChild(lightbox);
         document.body.classList.add("admin-lightbox-open");
 

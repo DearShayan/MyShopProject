@@ -9,6 +9,7 @@ namespace ShopProject.Web.Controllers;
 public class CartController : Controller
 {
     private const string CartKey = "ShoppingCart";
+    private const int MaxCartItems = 100;
 
     private readonly ApplicationDbContext _context;
 
@@ -59,6 +60,12 @@ public class CartController : Controller
 
         if (item is null)
         {
+            if (cart.Count >= MaxCartItems)
+            {
+                TempData["CartError"] = "Your cart has reached the maximum number of distinct items.";
+                return RedirectToAction(nameof(Index));
+            }
+
             cart.Add(new CartItem
             {
                 ProductId = product.Id,

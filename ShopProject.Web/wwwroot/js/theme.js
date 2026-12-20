@@ -53,6 +53,11 @@
         applyTheme(next, true);
     };
 
+    // Apply initial theme immediately before DOMContentLoaded to avoid FOUC without inline scripts
+    const initialTheme = getStoredTheme() || getSystemTheme();
+    document.documentElement.setAttribute("data-theme", initialTheme);
+    document.documentElement.setAttribute("data-bs-theme", initialTheme);
+
     // Expose helpers globally
     window.spToggleTheme = toggleTheme;
     window.spSetTheme = applyTheme;
