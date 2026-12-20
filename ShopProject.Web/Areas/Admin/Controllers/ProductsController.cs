@@ -416,8 +416,11 @@ public class ProductsController : Controller
         {
             var fileName = value[managedPrefix.Length..];
             if (!string.IsNullOrWhiteSpace(fileName) &&
+                string.Equals(Path.GetFileName(fileName), fileName, StringComparison.Ordinal) &&
                 !fileName.Contains('/') &&
                 !fileName.Contains('\\') &&
+                !fileName.Contains('?') &&
+                !fileName.Contains('#') &&
                 !fileName.Contains("..", StringComparison.Ordinal))
             {
                 return;

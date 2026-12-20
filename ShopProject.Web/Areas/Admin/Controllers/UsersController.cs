@@ -181,6 +181,11 @@ public class UsersController : Controller
             }
         }
 
+        if (!targetAlreadyAssigned || removeRoles.Length > 0)
+        {
+            await _userManager.UpdateSecurityStampAsync(user);
+        }
+
         TempData["AdminSuccess"] = targetAlreadyAssigned && removeRoles.Length == 0
             ? $"{user.Email} is already {targetRole}."
             : $"{user.Email} is now {targetRole}.";
@@ -229,6 +234,8 @@ public class UsersController : Controller
                 TempData["AdminError"] = string.Join(" ", lockResult.Errors.Select(e => e.Description));
                 return RedirectToAction(nameof(Index), new { search, role, status, pageNumber });
             }
+
+            await _userManager.UpdateSecurityStampAsync(user);
 
             TempData["AdminSuccess"] = $"{user.Email} locked.";
         }

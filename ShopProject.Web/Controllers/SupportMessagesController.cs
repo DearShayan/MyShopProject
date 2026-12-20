@@ -73,6 +73,7 @@ public sealed class SupportMessagesController(ApplicationDbContext db, UserManag
     [HttpPost("{ticketId:int}")]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(22_000_000)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 22_000_000)]
     public async Task<IActionResult> Send(int ticketId, [FromForm] string? message, [FromForm] List<IFormFile> images)
     {
         var ticket = await AuthorizedTicket(ticketId);
@@ -152,6 +153,7 @@ public sealed class SupportMessagesController(ApplicationDbContext db, UserManag
     private Task<SupportTicket?> AuthorizedTicket(int id)
     {
         var userId = users.GetUserId(User);
+        if (string.IsNullOrEmpty(userId)) return Task.FromResult<SupportTicket?>(null);
         return db.SupportTickets.FirstOrDefaultAsync(t => t.Id == id && (t.CustomerUserId == userId || User.IsInRole("Admin")));
     }
     private async Task PublishInboxChanged(int ticketId, string customerUserId)
