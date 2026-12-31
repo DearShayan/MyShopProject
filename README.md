@@ -1,138 +1,170 @@
 # ShopProject
 
-A full-stack ASP.NET Core MVC e-commerce demo targeting .NET 10.
+ASP.NET Core MVC e-commerce demo on **.NET 10**: storefront, admin panel, Identity, cart/checkout, wishlist, reviews, support tickets, and ShopBot (optional AI assistant).
 
-## Stack
+## Prerequisites
 
-- ASP.NET Core MVC + Razor Pages
-- .NET 10
-- Entity Framework Core 10
-- SQL Server LocalDB / SQL Server
-- ASP.NET Core Identity with `Admin` and `Customer` roles
-- Session-based cart
-- Responsive custom UI (desktop/tablet/mobile)
+Install these before you run the app:
 
-## Included features
+| Requirement | Notes |
+|-------------|--------|
+| [.NET 10 SDK](https://dotnet.microsoft.com/download) | `dotnet --version` should show 10.x |
+| **SQL Server LocalDB** (Windows) | Ships with Visual Studio; or [SQL Server Express](https://www.microsoft.com/sql-server/sql-server-downloads) |
+| **Visual Studio 2022+** (optional) | Workload: *ASP.NET and web development* |
 
-1. Security: role-based Admin/Customer authorization, anti-forgery protection, lockout settings, secure cookies and security headers.
-2. Users: Admin search/filter, create user, role switching, lock/unlock and safe deletion rules.
-3. Orders: order history, detailed order pages, status management, cancellation with inventory restore and reactivation stock checks.
-4. Cart & Checkout: live stock/price refresh, validation, shipping calculation, transactional checkout and clear order confirmation.
-5. Product Images: local JPG/JPEG/PNG/WEBP upload up to 5 MB, image signature validation, preview, replace/remove and managed-file cleanup.
-6. Search & Filtering: catalog search, category filter, price range and sorting by newest/name/price.
-7. Wishlist: authenticated add/remove/toggle, dedicated wishlist page and clear action.
-8. Reviews & Ratings: verified-purchase reviews, one review per user/product, rating summary and Admin moderation.
-9. Payment demo: Demo Card flow and Cash on Delivery, payment status/reference tracking; no real card details are stored.
-10. Admin Dashboard: products, users, categories, orders, revenue, average order value, low stock, recent orders and top products.
-11. Responsive UI: redesigned storefront, admin panel, cards, tables, forms and mobile navigation.
-12. Deployment foundation: production exception handling, HSTS, security headers, health endpoint, Dockerfile, production settings template and publish script.
+Default database (see `ShopProject.Web/appsettings.json`):
 
-## Fresh Windows / Fresh Database setup
+```text
+Server=(localdb)\MSSQLLocalDB;Database=ShopProjectDb;Trusted_Connection=True;...
+```
 
-1. Install Visual Studio with **ASP.NET and web development**.
-2. Install the **.NET 10 SDK**.
-3. Make sure SQL Server LocalDB is installed.
-4. Open `ShopProject.slnx` in Visual Studio.
-5. Set `ShopProject.Web` as the startup project.
-6. Open **Package Manager Console** and set **Default project** to `ShopProject.Web`.
-7. If you want a completely fresh DB, run:
+On Linux/macOS, point `ConnectionStrings:DefaultConnection` at a real SQL Server instance (Docker or cloud).
+
+---
+
+## Quick start (command line)
+
+From the repository root:
+
+```powershell
+git clone https://github.com/DearShayan/MyShopProject.git
+cd MyShopProject
+```
+
+### 1. Local secrets (Development only)
+
+The app loads `ShopProject.Web/.env` in Development. **Do not commit `.env`.**
+
+```powershell
+copy .env.example ShopProject.Web\.env
+```
+
+Edit `ShopProject.Web/.env`:
+
+| Variable | Required for | Notes |
+|----------|----------------|-------|
+| `Recaptcha__SecretKey` | Login / Register | [Google reCAPTCHA](https://www.google.com/recaptcha/admin) **secret** key |
+| `OpenAI__ApiKey` | ShopBot AI replies | Optional; leave empty to disable the provider |
+| `ShopBot__BaseUrl`, `ShopBot__Model` | ShopBot | Defaults in `.env.example` |
+
+The reCAPTCHA **site** key for local dev is already in `appsettings.Development.json` (public key).
+
+### 2. Run the web app
+
+```powershell
+cd ShopProject.Web
+dotnet restore
+dotnet run --launch-profile https
+```
+
+On first run in **Development**, the app will:
+
+- Apply EF Core **migrations** automatically (`MigrateAsync`)
+- Seed roles (`Admin`, `Customer`) and sample catalog data
+
+Open:
+
+- Storefront: `https://localhost:7075`
+- HTTP only profile: `dotnet run --launch-profile http` → `http://localhost:5010`
+- Health: `/health` (200 if DB is reachable)
+
+Trust the dev HTTPS certificate if the browser warns you (`dotnet dev-certs https --trust` on Windows).
+
+### 3. Create an admin user
+
+1. Register a new account at `/Identity/Account/Register`.
+2. Either:
+   - Promote that email to **Admin** from another admin via **Admin → Users**, **or**
+   - Set `AdminEmail` to that email in configuration before startup (user must already exist), e.g. User Secrets or environment: `AdminEmail=you@example.com`.
+
+New registrations get the **Customer** role by default.
+
+### 4. Run tests (optional)
+
+From the repository root:
+
+```powershell
+dotnet test ShopProject.Web.Tests/ShopProject.Web.Tests.csproj
+```
+
+---
+
+## Quick start (Visual Studio)
+
+1. Open `ShopProject.slnx`.
+2. Set **ShopProject.Web** as the startup project.
+3. Copy `.env.example` → `ShopProject.Web\.env` and fill secrets (see table above).
+4. Choose the **https** launch profile and run (**Ctrl+F5** or F5).
+
+Migrations run automatically in Development when the app starts. To reset LocalDB manually, open **Package Manager Console**, set default project to `ShopProject.Web`, then:
 
 ```powershell
 Drop-Database
-```
-
-8. Build the project, then apply all migrations:
-
-```powershell
-Get-Migration
 Update-Database
 ```
 
-The configured development connection is:
+---
 
-```text
-Server=(localdb)\MSSQLLocalDB
-Database=ShopProjectDb
+## Configuration overview
+
+| Setting | Where | Committed? |
+|---------|--------|------------|
+| DB connection (LocalDB) | `appsettings.json` | Yes (dev template only) |
+| Production DB + `AdminEmail` | `appsettings.Production.json` (you create from example) | **No** — use `appsettings.Production.example.json` as template |
+| reCAPTCHA site key | `appsettings.Development.json` | Yes |
+| reCAPTCHA secret, API keys | `ShopProject.Web/.env` or environment variables | **Never commit** |
+| Public site URL (SEO/sitemap) | `Seo__PublicBaseUrl` env / `Seo:PublicBaseUrl` | Set in production hosting |
+
+Production template:
+
+```powershell
+copy ShopProject.Web\appsettings.Production.example.json ShopProject.Web\appsettings.Production.json
+# Edit connection string and AdminEmail locally — do not commit this file.
 ```
 
-The latest migration adds Wishlist/Reviews/Payment data and aligns the `Order.Status` column length with the current model.
-
-9. For local login/register reCAPTCHA checks, copy `.env.example` to `ShopProject.Web/.env` and set `Recaptcha__SecretKey` (and optional ShopBot keys). Site key remains in `appsettings.Development.json`; do not commit secrets.
-
-10. Run with `Ctrl + F5` or the Visual Studio Run button.
-
-## Roles
-
-The application seeds these roles automatically:
-
-- `Admin`
-- `Customer`
-
-New registrations receive `Customer` by default. To make a fresh account Admin, use the Admin Users page after assigning the first Admin, or configure `AdminEmail` in configuration before startup.
+---
 
 ## Main routes
 
 ```text
-/
-/Products
-/Wishlist
-/Cart
-/Checkout
-/Orders
-
-/Admin/Dashboard
-/Admin/Products
-/Admin/Categories
-/Admin/Orders
-/Admin/Users
-/Admin/Reviews
+/                    Home & catalog
+/Products            Browse / search / filter
+/Cart, /Checkout     Cart and checkout (demo payments)
+/Orders, /Wishlist   Authenticated customer areas
+/Admin/Dashboard     Admin panel (Admin role)
+/health              JSON health check
 ```
 
-Health check:
+---
 
-```text
-/health
-```
+## Docker
 
-## Production
-
-Use `appsettings.Production.example.json` as a template for a real SQL Server connection and Admin email. Do not commit real credentials or API keys.
-
-### SEO public URL
-
-Set `Seo:PublicBaseUrl` to the site's public HTTPS origin after deployment (origin only; no path, query, or trailing slash), for example using an environment variable:
-
-```powershell
-$env:Seo__PublicBaseUrl = "https://www.example.com"
-```
-
-In Azure App Service or another hosting platform, add an application setting named `Seo__PublicBaseUrl`. The matching JSON key is `Seo:PublicBaseUrl`. `appsettings.json` intentionally leaves it empty and contains no domain or secrets. Without this setting, development omits canonical/absolute social URLs; its generated sitemap and robots sitemap line use the current local request origin only while running in Development. Production returns a sitemap-unavailable response until the public origin is configured.
-
-Docker build/run example (run from the repository root):
+From the repository root:
 
 ```powershell
 docker build -t shopproject -f ShopProject.Web/Dockerfile .
-docker run -p 8080:8080 shopproject
+docker run -p 8080:8080 -e ConnectionStrings__DefaultConnection="YOUR_CONNECTION" shopproject
 ```
 
-The sample container disables ASP.NET Core's app-level HTTPS redirect because TLS is expected to terminate at a reverse proxy/load balancer. For a public deployment, enforce HTTPS at that edge layer. For publishing from Windows, `publish.ps1` creates a framework-dependent publish folder. For a multi-instance production deployment, replace the in-memory session store with a shared distributed cache such as Redis.
+The sample image listens on HTTP port **8080** and sets `DisableHttpsRedirection=true` (terminate TLS at your reverse proxy).
 
-## Important payment note
-
-Payment is intentionally a **demo/test flow**. `DemoCard` marks an order as paid and creates a demo reference; `CashOnDelivery` leaves payment pending. No real payment gateway is connected and no real card information should be entered.
-
-
-## Database reset / migrations
-
-For a fresh LocalDB database, open Package Manager Console with `ShopProject.Web` selected and run:
+Windows publish folder (framework-dependent):
 
 ```powershell
-Drop-Database
-Update-Database
+cd ShopProject.Web
+.\publish.ps1
 ```
 
-The project includes the `FixPendingModelChanges` migration after the wishlist/reviews/payment migration so a clean database reaches the current model without pending changes.
+---
 
-## Health check
+## Production notes
 
-With the app running over HTTPS, open `/health`. A healthy database returns HTTP 200; an unavailable database returns HTTP 503.
+- Set `Seo:PublicBaseUrl` to your public HTTPS origin (no trailing slash), e.g. `Seo__PublicBaseUrl=https://www.example.com`, or sitemap generation stays disabled in production.
+- Payments are **demo only** (`DemoCard` / `CashOnDelivery`) — no real gateway.
+- Multi-instance deployments: replace in-memory sessions with a shared store (e.g. Redis).
+
+---
+
+## Stack & features (summary)
+
+ASP.NET Core MVC + Razor Pages, EF Core 10, SQL Server, Identity (`Admin` / `Customer`), session cart, responsive storefront and admin UI, product uploads, reviews, support chat (SignalR), optional ShopBot, security headers, Dockerfile, and health endpoint.
