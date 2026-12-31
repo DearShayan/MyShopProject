@@ -57,7 +57,9 @@ Database=ShopProjectDb
 
 The latest migration adds Wishlist/Reviews/Payment data and aligns the `Order.Status` column length with the current model.
 
-9. Run with `Ctrl + F5` or the Visual Studio Run button.
+9. For local login/register reCAPTCHA checks, copy `.env.example` to `ShopProject.Web/.env` and set `Recaptcha__SecretKey` (and optional ShopBot keys). Site key remains in `appsettings.Development.json`; do not commit secrets.
+
+10. Run with `Ctrl + F5` or the Visual Studio Run button.
 
 ## Roles
 
