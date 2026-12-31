@@ -152,16 +152,10 @@
                 <!-- Pagination -->
                 @{
                     var pagination = ViewBag.Pagination as ShopProject.Web.Models.PaginationInfo;
-                    if (pagination?.TotalPages > 1)
-                    {
-                        var pageParam = string.IsNullOrWhiteSpace(search) ? "" : $"&search={Uri.EscapeDataString(search)}";
-                        pageParam += string.IsNullOrWhiteSpace(status) ? "" : $"&status={status}";
-                        pageParam += categoryId is null ? "" : $"&categoryId={categoryId}";
-                    }
                 }
                 @if (pagination?.TotalPages > 1)
                 {
-                    <div class="admin-pagination">
+                    <nav class="admin-pagination" aria-label="Product pages">
                         <div class="admin-paging-info">
                             Showing <strong>@pagination.StartItemNumber–@pagination.EndItemNumber</strong> of <strong>@pagination.TotalItems</strong>
                         </div>
@@ -184,7 +178,7 @@
                                    asp-route-status="@status" asp-route-categoryId="@categoryId">Next →</a>
                             }
                         </div>
-                    </div>
+                    </nav>
                 }
             </div>
         }
